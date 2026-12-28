@@ -4,649 +4,894 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07080a">
-<title>الأوضة الأخيرة</title>
+<title>الأوضة الأخيرة — الفصل الأول</title>
 <style>
-  :root{
-    --s: 8px;
-    --bone: #e6dcc6;
-    --bone-dim: #b9ae97;
-    --amber: #f0b357;
-  }
-  *{ box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html,body{
-    margin:0; padding:0; height:100%; width:100%;
-    background:#000; overflow:hidden;
-    font-family: "Noto Sans Arabic", "Noto Sans Arabic UI", "Segoe UI", Tahoma, sans-serif;
-    color: var(--bone);
-    -webkit-font-smoothing: antialiased;
-    user-select:none; -webkit-user-select:none;
-    touch-action: manipulation;
-  }
-  #viewport{ position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:#000; }
-  #stage{
-    position:relative;
-    aspect-ratio: 1672 / 941;
-    width:100vw; height:auto; max-height:100vh;
-    overflow:hidden;
-    background:#0a0c0e url("room.png") center/100% 100% no-repeat;
-    box-shadow: 0 0 60px rgba(0,0,0,.9);
-    isolation:isolate;
-  }
-  .layer{ position:absolute; inset:0; pointer-events:none; }
-  #vignette{
-    background: radial-gradient(120% 95% at 50% 46%, rgba(0,0,0,0) 38%, rgba(0,0,0,.42) 72%, rgba(0,0,0,.78) 100%);
-    z-index:6;
-  }
-  #lampglow{
-    background: radial-gradient(26% 34% at 9.5% 33%, rgba(255,186,96,.20), rgba(255,150,60,.06) 55%, rgba(0,0,0,0) 78%);
-    mix-blend-mode: screen; z-index:5;
-    animation: flicker 6.5s ease-in-out infinite;
-  }
-  @keyframes flicker{ 0%,100%{opacity:.85} 42%{opacity:.95} 46%{opacity:.72} 49%{opacity:.92} 74%{opacity:.88} }
-  #grain{
-    z-index:7; opacity:.16;
+  :root{ --s:8px; --bone:#e6dcc6; --bone-dim:#b9ae97; --amber:#f0b357; --green:#7fd6a2; --fs:1; }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{margin:0;padding:0;height:100%;width:100%;background:#000;overflow:hidden;
+    font-family:"Noto Sans Arabic","Noto Sans Arabic UI","Segoe UI",Tahoma,sans-serif;
+    color:var(--bone);-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;touch-action:manipulation;}
+  #viewport{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#000;}
+  #stage{position:relative;width:100vw;height:auto;max-height:100vh;overflow:hidden;background:#07080a;box-shadow:0 0 60px rgba(0,0,0,.9);isolation:isolate;}
+  #scenes{position:absolute;inset:0;z-index:1;background:#07080a;}
+  .view{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .45s ease;pointer-events:none;}
+  .view.on{opacity:1;}
+  #flash{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:9;transition:opacity .28s ease;}
+  #flash.on{opacity:1;}
+  .layer{position:absolute;inset:0;pointer-events:none;}
+  #lampglow{background:radial-gradient(30% 40% at 22% 45%,rgba(255,186,96,.16),rgba(255,150,60,.05) 55%,rgba(0,0,0,0) 78%);
+    mix-blend-mode:screen;z-index:4;animation:flicker 7s ease-in-out infinite;}
+  @keyframes flicker{0%,100%{opacity:.85}42%{opacity:.95}46%{opacity:.72}49%{opacity:.92}74%{opacity:.88}}
+  #vignette{background:radial-gradient(120% 95% at 50% 46%,rgba(0,0,0,0) 38%,rgba(0,0,0,.44) 72%,rgba(0,0,0,.8) 100%);z-index:5;}
+  #grain{z-index:6;opacity:.15;
     background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='120' height='120' filter='url(%23n)' opacity='0.55'/></svg>");
-    background-size: calc(var(--s)*18) calc(var(--s)*18);
-    animation: grainmove 1.1s steps(3) infinite;
-  }
-  @keyframes grainmove{ 0%{transform:translate3d(0,0,0)} 33%{transform:translate3d(-1.5%,1%,0)} 66%{transform:translate3d(1%,-1.5%,0)} 100%{transform:translate3d(0,0,0)} }
-  .mote{
-    position:absolute; width:calc(var(--s)*.30); height:calc(var(--s)*.30);
-    border-radius:50%; background:rgba(255,220,170,.55);
-    filter: blur(calc(var(--s)*.12)); opacity:0;
-    animation: drift linear infinite;
-  }
-  @keyframes drift{
-    0%{ opacity:0; transform: translate3d(0,0,0) }
-    12%{ opacity:.75 } 70%{ opacity:.5 }
-    100%{ opacity:0; transform: translate3d(calc(var(--s)*4), calc(var(--s)*-9), 0) }
-  }
-
-  #hotspots{ position:absolute; inset:0; z-index:8; }
-  .hs{
-    position:absolute; cursor:pointer;
-    border-radius: calc(var(--s)*.6);
-    transition: background .18s ease, box-shadow .18s ease, outline-color .18s ease;
-    outline: 1px solid transparent; outline-offset: calc(var(--s)*.15);
-  }
-  .hs:hover, .hs:focus-visible{
-    background: rgba(255,225,170,.07);
-    box-shadow: 0 0 calc(var(--s)*2.2) rgba(255,200,120,.35) inset;
-    outline-color: rgba(240,179,87,.45);
-  }
-  .hs.hinted{ animation: hintpulse 1.6s ease-in-out 3; }
-  @keyframes hintpulse{
-    0%,100%{ box-shadow: 0 0 0 rgba(240,179,87,0); }
-    50%{ box-shadow: 0 0 calc(var(--s)*4.0) rgba(240,179,87,.85), 0 0 calc(var(--s)*1.6) rgba(240,179,87,.85) inset; background: rgba(240,179,87,.16); }
-  }
-  #stage.holding .hs{ cursor: cell; }
-  #stage.holding .hs.use-ok:hover{ outline-color: rgba(120,240,170,.75); box-shadow: 0 0 calc(var(--s)*2.4) rgba(120,240,170,.35) inset; }
-
-  #hud{ position:absolute; inset:0; z-index:20; pointer-events:none; }
-  #hud > *{ pointer-events:auto; }
-
-  #objective{
-    position:absolute; top: calc(var(--s)*2.2); left:50%; transform:translateX(-50%);
-    display:flex; align-items:center; gap: calc(var(--s)*.9);
-    padding: calc(var(--s)*.75) calc(var(--s)*2.0);
-    background: linear-gradient(180deg, rgba(12,15,18,.86), rgba(12,15,18,.66));
-    border:1px solid rgba(230,220,198,.16);
-    border-radius: 999px;
-    font-size: calc(var(--s)*1.55); line-height:1.2;
-    color: var(--bone);
-    box-shadow: 0 0 calc(var(--s)*2) rgba(0,0,0,.55);
-    white-space:nowrap; max-width: 74%;
-  }
-  #objective .dot{
-    width: calc(var(--s)*.7); height: calc(var(--s)*.7); border-radius:50%;
-    background: var(--amber); box-shadow: 0 0 calc(var(--s)*1.1) rgba(240,179,87,.9);
-    flex:0 0 auto;
-  }
-  #objective .lbl{ color: var(--bone-dim); }
-
-  .btn{
-    position:absolute;
-    display:flex; align-items:center; justify-content:center;
-    background: linear-gradient(180deg, rgba(18,22,26,.82), rgba(10,13,16,.86));
-    border:1px solid rgba(230,220,198,.18);
-    border-radius: calc(var(--s)*1.5);
-    box-shadow: 0 0 calc(var(--s)*1.6) rgba(0,0,0,.5);
-    cursor:pointer; transition: transform .12s ease, border-color .18s ease;
-  }
-  .btn:active{ transform: scale(.94); }
-  .btn:hover{ border-color: rgba(240,179,87,.45); }
-  .btn svg{ width:60%; height:60%; display:block; }
-  .btn svg *{ stroke: var(--bone); stroke-width:2; fill:none; stroke-linecap:round; stroke-linejoin:round; }
-  #btn-back{ top: calc(var(--s)*2.0); left: calc(var(--s)*2.0); width: calc(var(--s)*4.6); height: calc(var(--s)*4.6); }
-  #btn-menu{ top: calc(var(--s)*2.0); right: calc(var(--s)*2.0); width: calc(var(--s)*4.6); height: calc(var(--s)*4.6); }
-  #btn-hint{ bottom: calc(var(--s)*3.0); right: calc(var(--s)*2.2); width: calc(var(--s)*5.2); height: calc(var(--s)*5.2); border-radius:50%; }
-  #btn-hint.ready{ box-shadow: 0 0 calc(var(--s)*2.4) rgba(240,179,87,.35), 0 0 calc(var(--s)*1.6) rgba(0,0,0,.5); border-color: rgba(240,179,87,.5); }
-  #btn-hint svg *{ stroke: var(--amber); }
-
-  #inventory{
-    position:absolute; left:50%; transform:translateX(-50%);
-    bottom: calc(var(--s)*2.4);
-    display:flex; gap: calc(var(--s)*1.0);
-    padding: calc(var(--s)*.85) calc(var(--s)*1.0);
-    background: linear-gradient(180deg, rgba(10,13,16,.62), rgba(6,8,10,.82));
-    border:1px solid rgba(230,220,198,.14);
-    border-radius: calc(var(--s)*1.6);
-    box-shadow: 0 0 calc(var(--s)*2.6) rgba(0,0,0,.6);
-  }
-  .slot{
-    position:relative;
-    width: calc(var(--s)*6.6); height: calc(var(--s)*6.6);
-    border-radius: calc(var(--s)*1.0);
-    border:1px solid rgba(230,220,198,.16);
-    background: radial-gradient(90% 90% at 50% 20%, rgba(255,255,255,.045), rgba(0,0,0,0) 70%), rgba(0,0,0,.28);
-    box-shadow: inset 0 0 calc(var(--s)*1.1) rgba(0,0,0,.65);
-    display:flex; align-items:center; justify-content:center;
-    transition: border-color .18s ease, box-shadow .18s ease, transform .12s ease;
-  }
-  .slot.filled{ cursor:pointer; }
-  .slot.filled:hover{ border-color: rgba(240,179,87,.5); }
-  .slot.selected{
-    border-color: rgba(240,179,87,.95);
-    box-shadow: 0 0 calc(var(--s)*1.8) rgba(240,179,87,.55), inset 0 0 calc(var(--s)*1.4) rgba(240,179,87,.25);
-    transform: translateY(calc(var(--s)*-.35));
-  }
-  .slot svg{ width:72%; height:72%; }
-  .slot svg *{ stroke: #e9c489; stroke-width:1.7; fill:none; stroke-linecap:round; stroke-linejoin:round; }
-
-  #narration{
-    position:absolute; left:50%; transform:translateX(-50%) translateY(calc(var(--s)*1.2));
-    bottom: calc(var(--s)*12.6);
-    width: min(66%, calc(var(--s)*66));
-    padding: calc(var(--s)*1.15) calc(var(--s)*2.0);
-    background: linear-gradient(180deg, rgba(8,10,12,.90), rgba(8,10,12,.78));
-    border:1px solid rgba(230,220,198,.14);
-    border-right: calc(var(--s)*.32) solid rgba(240,179,87,.55);
-    border-radius: calc(var(--s)*1.0);
-    font-size: calc(var(--s)*1.62); line-height:1.55;
-    color: var(--bone); text-align:right;
-    box-shadow: 0 0 calc(var(--s)*2.4) rgba(0,0,0,.65);
-    opacity:0; pointer-events:none;
-    transition: opacity .28s ease, transform .28s ease;
-    z-index:22;
-  }
-  #narration.show{ opacity:1; transform:translateX(-50%) translateY(0); }
-  #narration .who{ color: var(--amber); }
-
-  #menu{
-    position:absolute; top: calc(var(--s)*7.6); right: calc(var(--s)*2.0);
-    min-width: calc(var(--s)*27);
-    background: rgba(8,10,12,.95);
-    border:1px solid rgba(230,220,198,.16);
-    border-radius: calc(var(--s)*1.2);
-    padding: calc(var(--s)*1.0);
-    box-shadow: 0 0 calc(var(--s)*3) rgba(0,0,0,.8);
-    display:none; z-index:40;
-  }
-  #menu.open{ display:block; }
-  #menu button{
-    display:flex; align-items:center; justify-content:space-between; gap: calc(var(--s)*1.4);
-    width:100%; padding: calc(var(--s)*1.0) calc(var(--s)*1.2);
-    background:transparent; border:0; border-radius: calc(var(--s)*.8);
-    color: var(--bone); font-family:inherit; font-size: calc(var(--s)*1.55);
-    cursor:pointer; text-align:right;
-  }
-  #menu button:hover{ background: rgba(240,179,87,.10); }
-  #menu button + button{ margin-top: calc(var(--s)*.3); }
-  #menu .val{ color: var(--amber); font-size: calc(var(--s)*1.35); }
-  #menu .sep{ height:1px; background: rgba(230,220,198,.12); margin: calc(var(--s)*.7) calc(var(--s)*.4); }
-
-  #ending{
-    position:absolute; inset:0; z-index:60;
-    display:none; align-items:center; justify-content:center;
-    background: radial-gradient(80% 70% at 50% 45%, rgba(4,5,7,.86), rgba(0,0,0,.97));
-  }
-  #ending.show{ display:flex; animation: fadein .8s ease both; }
-  @keyframes fadein{ from{opacity:0} to{opacity:1} }
-  #ending .card{
-    width: min(66%, calc(var(--s)*66));
-    text-align:center;
-    padding: calc(var(--s)*3.0) calc(var(--s)*3.4);
-    border:1px solid rgba(230,220,198,.14);
-    border-radius: calc(var(--s)*1.6);
-    background: linear-gradient(180deg, rgba(12,15,18,.92), rgba(6,8,10,.94));
-    box-shadow: 0 0 calc(var(--s)*5) rgba(0,0,0,.8);
-  }
-  #ending .kicker{ font-size: calc(var(--s)*1.35); color: var(--bone-dim); }
-  #ending .code{
-    font-size: calc(var(--s)*8.6); line-height:1.05; font-weight:700;
-    color: var(--amber); margin: calc(var(--s)*1.0) 0 calc(var(--s)*1.2);
-    text-shadow: 0 0 calc(var(--s)*3) rgba(240,179,87,.45);
-    letter-spacing: calc(var(--s)*1.4);
-  }
-  #ending p{ font-size: calc(var(--s)*1.72); line-height:1.7; color: var(--bone); margin:0 0 calc(var(--s)*1.0); }
-  #ending .quote{ color: var(--bone-dim); font-size: calc(var(--s)*1.5); }
-  #ending .restart{
-    margin-top: calc(var(--s)*1.8);
-    padding: calc(var(--s)*1.1) calc(var(--s)*3.2);
-    background: rgba(240,179,87,.12);
-    border:1px solid rgba(240,179,87,.5); border-radius: 999px;
-    color: var(--bone); font-family:inherit; font-size: calc(var(--s)*1.6); cursor:pointer;
-  }
-  #ending .restart:hover{ background: rgba(240,179,87,.2); }
-
-  #toast{
-    position:absolute; top: calc(var(--s)*9.0); left:50%; transform:translateX(-50%);
-    padding: calc(var(--s)*.7) calc(var(--s)*1.8);
-    background: rgba(8,10,12,.92); border:1px solid rgba(230,220,198,.14);
-    border-radius:999px; font-size: calc(var(--s)*1.4); color: var(--bone-dim);
-    opacity:0; transition: opacity .25s ease; pointer-events:none; z-index:45; white-space:nowrap;
-  }
-  #toast.show{ opacity:1; }
+    background-size:calc(var(--s)*18) calc(var(--s)*18);animation:grainmove 1.1s steps(3) infinite;}
+  @keyframes grainmove{0%{transform:translate3d(0,0,0)}33%{transform:translate3d(-1.5%,1%,0)}66%{transform:translate3d(1%,-1.5%,0)}100%{transform:translate3d(0,0,0)}}
+  .mote{position:absolute;width:calc(var(--s)*.30);height:calc(var(--s)*.30);border-radius:50%;background:rgba(255,220,170,.5);
+    filter:blur(calc(var(--s)*.12));opacity:0;animation:drift linear infinite;}
+  @keyframes drift{0%{opacity:0;transform:translate3d(0,0,0)}12%{opacity:.7}70%{opacity:.45}100%{opacity:0;transform:translate3d(calc(var(--s)*4),calc(var(--s)*-9),0)}}
+  #hotspots{position:absolute;inset:0;z-index:8;}
+  .hs{position:absolute;cursor:pointer;border-radius:calc(var(--s)*.6);outline:1px solid transparent;outline-offset:calc(var(--s)*.15);
+    transition:background .18s ease,box-shadow .18s ease,outline-color .18s ease;}
+  .hs:hover,.hs:focus-visible{background:rgba(255,225,170,.07);box-shadow:0 0 calc(var(--s)*2.2) rgba(255,200,120,.35) inset;outline-color:rgba(240,179,87,.45);}
+  .hs.hinted{animation:hintpulse 1.6s ease-in-out 3;}
+  @keyframes hintpulse{0%,100%{box-shadow:0 0 0 rgba(240,179,87,0)}50%{box-shadow:0 0 calc(var(--s)*4) rgba(240,179,87,.85),0 0 calc(var(--s)*1.6) rgba(240,179,87,.85) inset;background:rgba(240,179,87,.16);}}
+  #stage.holding .hs{cursor:cell;}
+  #stage.holding .hs.use-ok:hover{outline-color:rgba(120,240,170,.75);box-shadow:0 0 calc(var(--s)*2.4) rgba(120,240,170,.35) inset;}
+  body.debug .hs{background:rgba(255,0,0,.18);outline:1px solid rgba(255,60,60,.85);}
+  body.debug .hs::after{content:attr(data-obj);position:absolute;top:0;right:0;font-size:calc(var(--s)*1.1);color:#ffdd66;background:rgba(0,0,0,.6);padding:0 2px;}
+  #hud{position:absolute;inset:0;z-index:20;pointer-events:none;}
+  #hud > *{pointer-events:auto;}
+  #objective{position:absolute;top:calc(var(--s)*2.2);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:calc(var(--s)*.9);
+    padding:calc(var(--s)*.75) calc(var(--s)*2.0);background:linear-gradient(180deg,rgba(12,15,18,.86),rgba(12,15,18,.66));
+    border:1px solid rgba(230,220,198,.16);border-radius:999px;font-size:calc(var(--s)*1.55*var(--fs));line-height:1.2;color:var(--bone);
+    box-shadow:0 0 calc(var(--s)*2) rgba(0,0,0,.55);white-space:nowrap;max-width:76%;transition:opacity .3s ease;}
+  #objective .dot{width:calc(var(--s)*.7);height:calc(var(--s)*.7);border-radius:50%;background:var(--amber);box-shadow:0 0 calc(var(--s)*1.1) rgba(240,179,87,.9);flex:0 0 auto;}
+  #objective .lbl{color:var(--bone-dim);}
+  #areaName{position:absolute;top:calc(var(--s)*6.3);left:50%;transform:translateX(-50%);font-size:calc(var(--s)*1.3*var(--fs));
+    color:rgba(230,220,198,.55);letter-spacing:.4px;opacity:0;transition:opacity .5s ease;white-space:nowrap;}
+  #areaName.show{opacity:1;}
+  .btn{position:absolute;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(18,22,26,.82),rgba(10,13,16,.86));
+    border:1px solid rgba(230,220,198,.18);border-radius:calc(var(--s)*1.5);box-shadow:0 0 calc(var(--s)*1.6) rgba(0,0,0,.5);
+    cursor:pointer;transition:transform .12s ease,border-color .18s ease,opacity .2s ease;}
+  .btn:active{transform:scale(.94);}
+  .btn:hover{border-color:rgba(240,179,87,.45);}
+  .btn svg{width:60%;height:60%;display:block;}
+  .btn svg *{stroke:var(--bone);stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round;}
+  #btn-back{top:calc(var(--s)*2.0);left:calc(var(--s)*2.0);width:calc(var(--s)*4.6);height:calc(var(--s)*4.6);}
+  #btn-menu{top:calc(var(--s)*2.0);right:calc(var(--s)*2.0);width:calc(var(--s)*4.6);height:calc(var(--s)*4.6);}
+  #btn-hint{bottom:calc(var(--s)*3.0);right:calc(var(--s)*2.2);width:calc(var(--s)*5.2);height:calc(var(--s)*5.2);border-radius:50%;}
+  #btn-hint svg *{stroke:var(--amber);}
+  #btn-hint.hidden{opacity:0;pointer-events:none;}
+  .arrow{position:absolute;top:50%;transform:translateY(-50%);width:calc(var(--s)*5.4);height:calc(var(--s)*9);
+    display:flex;align-items:center;justify-content:center;cursor:pointer;background:linear-gradient(90deg,rgba(0,0,0,.35),rgba(0,0,0,0));
+    border:0;opacity:.5;transition:opacity .2s ease,transform .2s ease;z-index:19;}
+  .arrow:hover{opacity:.95;}
+  .arrow:active{transform:translateY(-50%) scale(.94);}
+  .arrow svg{width:60%;height:60%;}
+  .arrow svg *{stroke:rgba(230,220,198,.9);stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round;}
+  #arrow-right{right:0;}
+  #arrow-left{left:0;background:linear-gradient(270deg,rgba(0,0,0,.35),rgba(0,0,0,0));}
+  .arrow.hidden{display:none;}
+  #inventory{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--s)*2.4);display:flex;gap:calc(var(--s)*1.0);
+    padding:calc(var(--s)*.85) calc(var(--s)*1.0);background:linear-gradient(180deg,rgba(10,13,16,.62),rgba(6,8,10,.82));
+    border:1px solid rgba(230,220,198,.14);border-radius:calc(var(--s)*1.6);box-shadow:0 0 calc(var(--s)*2.6) rgba(0,0,0,.6);transition:opacity .3s ease;}
+  .slot{position:relative;width:calc(var(--s)*6.6);height:calc(var(--s)*6.6);border-radius:calc(var(--s)*1.0);
+    border:1px solid rgba(230,220,198,.16);background:radial-gradient(90% 90% at 50% 20%,rgba(255,255,255,.045),rgba(0,0,0,0) 70%),rgba(0,0,0,.28);
+    box-shadow:inset 0 0 calc(var(--s)*1.1) rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;
+    transition:border-color .18s ease,box-shadow .18s ease,transform .12s ease;}
+  .slot.filled{cursor:pointer;}
+  .slot.filled:hover{border-color:rgba(240,179,87,.5);}
+  .slot.selected{border-color:rgba(240,179,87,.95);box-shadow:0 0 calc(var(--s)*1.8) rgba(240,179,87,.55),inset 0 0 calc(var(--s)*1.4) rgba(240,179,87,.25);transform:translateY(calc(var(--s)*-.35));}
+  .slot svg{width:72%;height:72%;}
+  .slot svg *{stroke:#e9c489;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round;}
+  #narration{position:absolute;left:50%;transform:translateX(-50%) translateY(calc(var(--s)*1.2));bottom:calc(var(--s)*12.6);
+    width:min(70%,calc(var(--s)*70));padding:calc(var(--s)*1.15) calc(var(--s)*2.0);
+    background:linear-gradient(180deg,rgba(8,10,12,.90),rgba(8,10,12,.78));border:1px solid rgba(230,220,198,.14);
+    border-right:calc(var(--s)*.32) solid rgba(240,179,87,.55);border-radius:calc(var(--s)*1.0);
+    font-size:calc(var(--s)*1.62*var(--fs));line-height:1.55;color:var(--bone);text-align:right;
+    box-shadow:0 0 calc(var(--s)*2.4) rgba(0,0,0,.65);opacity:0;pointer-events:none;transition:opacity .28s ease,transform .28s ease;z-index:22;}
+  #narration.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  #narration .who{color:var(--amber);}
+  .panel{position:absolute;inset:0;z-index:60;display:none;align-items:center;justify-content:center;
+    background:radial-gradient(80% 70% at 50% 45%,rgba(4,5,7,.84),rgba(0,0,0,.95));}
+  .panel.show{display:flex;animation:fadein .3s ease both;}
+  @keyframes fadein{from{opacity:0}to{opacity:1}}
+  .panel .card{width:min(62%,calc(var(--s)*62));max-height:88%;overflow:auto;padding:calc(var(--s)*2.4) calc(var(--s)*2.8);
+    border:1px solid rgba(230,220,198,.14);border-radius:calc(var(--s)*1.6);
+    background:linear-gradient(180deg,rgba(12,15,18,.94),rgba(6,8,10,.96));box-shadow:0 0 calc(var(--s)*5) rgba(0,0,0,.8);}
+  .panel h2{margin:0 0 calc(var(--s)*1.2);font-size:calc(var(--s)*2.1*var(--fs));font-weight:600;text-align:center;color:var(--bone);}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:calc(var(--s)*1.6);
+    padding:calc(var(--s)*1.0) calc(var(--s)*.4);border-bottom:1px solid rgba(230,220,198,.08);font-size:calc(var(--s)*1.5*var(--fs));}
+  .row:last-of-type{border-bottom:0;}
+  .seg{display:flex;gap:calc(var(--s)*.5);}
+  .seg button{background:rgba(255,255,255,.04);border:1px solid rgba(230,220,198,.18);color:var(--bone-dim);
+    font-family:inherit;font-size:calc(var(--s)*1.3*var(--fs));padding:calc(var(--s)*.5) calc(var(--s)*1.0);border-radius:calc(var(--s)*.7);cursor:pointer;}
+  .seg button.on{background:rgba(240,179,87,.16);border-color:rgba(240,179,87,.6);color:var(--bone);}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:calc(var(--s)*16);height:calc(var(--s)*.6);
+    background:rgba(230,220,198,.25);border-radius:99px;outline:none;}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:calc(var(--s)*2);height:calc(var(--s)*2);border-radius:50%;background:var(--amber);cursor:pointer;}
+  .actions{display:flex;gap:calc(var(--s)*1.2);margin-top:calc(var(--s)*2.0);flex-wrap:wrap;justify-content:center;}
+  .actions button{padding:calc(var(--s)*.9) calc(var(--s)*2.2);border-radius:999px;font-family:inherit;
+    font-size:calc(var(--s)*1.45*var(--fs));cursor:pointer;background:rgba(255,255,255,.05);border:1px solid rgba(230,220,198,.2);color:var(--bone);}
+  .actions button.primary{background:rgba(240,179,87,.14);border-color:rgba(240,179,87,.55);}
+  .actions button.danger{background:rgba(220,80,80,.10);border-color:rgba(220,80,80,.45);color:#f0c0c0;}
+  .note{font-size:calc(var(--s)*1.25*var(--fs));color:var(--bone-dim);text-align:center;margin-top:calc(var(--s)*1.2);line-height:1.6;}
+  #keypad .card{width:min(52%,calc(var(--s)*52));text-align:center;padding:calc(var(--s)*1.6) calc(var(--s)*2.2);max-height:94%;}
+  #codeSlots{display:flex;gap:calc(var(--s)*1.2);justify-content:center;margin:calc(var(--s)*.8) 0 calc(var(--s)*1.2);direction:ltr;}
+  #codeSlots .cs{width:calc(var(--s)*4.0);height:calc(var(--s)*4.6);border-radius:calc(var(--s)*.8);border:1px solid rgba(230,220,198,.25);
+    background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;font-size:calc(var(--s)*3*var(--fs));color:var(--amber);}
+  #codeSlots.shake{animation:shake .4s ease;}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(calc(var(--s)*-1.2))}40%{transform:translateX(calc(var(--s)*1.2))}60%{transform:translateX(calc(var(--s)*-.8))}80%{transform:translateX(calc(var(--s)*.8))}}
+  #pad{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(var(--s)*.6);max-width:calc(var(--s)*24);margin:0 auto;}
+  #pad button{padding:calc(var(--s)*.62) 0;font-size:calc(var(--s)*1.9*var(--fs));font-family:inherit;background:rgba(255,255,255,.05);
+    border:1px solid rgba(230,220,198,.18);border-radius:calc(var(--s)*.9);color:var(--bone);cursor:pointer;}
+  #pad button:active{background:rgba(240,179,87,.2);}
+  #ending .card{text-align:center;}
+  #ending .kicker{font-size:calc(var(--s)*1.35*var(--fs));color:var(--bone-dim);}
+  #ending h1{font-size:calc(var(--s)*3.4*var(--fs));margin:calc(var(--s)*1.0) 0 calc(var(--s)*1.4);color:var(--amber);font-weight:700;}
+  #ending p{font-size:calc(var(--s)*1.65*var(--fs));line-height:1.75;margin:0 0 calc(var(--s)*1.0);}
+  #ending .quote{color:var(--bone-dim);font-size:calc(var(--s)*1.5*var(--fs));}
+  #toast{position:absolute;top:calc(var(--s)*9.2);left:50%;transform:translateX(-50%);padding:calc(var(--s)*.7) calc(var(--s)*1.8);
+    background:rgba(8,10,12,.94);border:1px solid rgba(230,220,198,.14);border-radius:999px;
+    font-size:calc(var(--s)*1.4*var(--fs));color:var(--bone-dim);opacity:0;transition:opacity .25s ease;pointer-events:none;z-index:45;white-space:nowrap;}
+  #toast.show{opacity:1;}
 </style>
 </head>
 <body>
 <div id="viewport">
   <div id="stage">
-
+    <div id="scenes"></div>
     <div class="layer" id="lampglow"></div>
     <div class="layer" id="motes"></div>
     <div class="layer" id="vignette"></div>
     <div class="layer" id="grain"></div>
-
-    <div id="hotspots">
-      <div class="hs" id="hs-fan"        data-obj="fan"        style="left:41%;top:0%;width:17%;height:9%"></div>
-      <div class="hs" id="hs-clock"      data-obj="clock"      style="left:74.5%;top:3.5%;width:4.6%;height:7.5%"></div>
-      <div class="hs" id="hs-door"       data-obj="door"       style="left:80%;top:5%;width:7.4%;height:55%"></div>
-      <div class="hs" id="hs-glass"      data-obj="glass"      style="left:87.2%;top:0%;width:12.6%;height:46%"></div>
-      <div class="hs" id="hs-board"      data-obj="board"      style="left:60%;top:12%;width:17%;height:26%"></div>
-      <div class="hs" id="hs-ext"        data-obj="ext"        style="left:74.6%;top:21%;width:4.4%;height:13%"></div>
-      <div class="hs" id="hs-drawer"     data-obj="drawer"     style="left:65.6%;top:44%;width:12.2%;height:11%"></div>
-      <div class="hs" id="hs-cabinet"    data-obj="cabinet"    style="left:65%;top:66%;width:15%;height:15%"></div>
-      <div class="hs" id="hs-deck"       data-obj="deck"       style="left:19.4%;top:26.5%;width:11.2%;height:21%"></div>
-      <div class="hs" id="hs-console"    data-obj="console"    style="left:5.5%;top:43%;width:25%;height:15%"></div>
-      <div class="hs" id="hs-phone"      data-obj="phone"      style="left:0.2%;top:44%;width:11%;height:16%"></div>
-      <div class="hs" id="hs-lamp"       data-obj="lamp"       style="left:2%;top:21%;width:12%;height:17%"></div>
-      <div class="hs" id="hs-ashtray"    data-obj="ashtray"    style="left:11.2%;top:60.5%;width:6.4%;height:8.5%"></div>
-      <div class="hs" id="hs-mug"        data-obj="mug"        style="left:17%;top:57%;width:4.8%;height:8.5%"></div>
-      <div class="hs" id="hs-vinyl"      data-obj="vinyl"      style="left:0%;top:66%;width:13%;height:15%"></div>
-      <div class="hs" id="hs-window"     data-obj="window"     style="left:35.5%;top:11%;width:21%;height:31%"></div>
-      <div class="hs" id="hs-plant2"     data-obj="plant2"     style="left:50.5%;top:37%;width:6.4%;height:12%"></div>
-      <div class="hs" id="hs-plant1"     data-obj="plant1"     style="left:85.8%;top:63%;width:13.6%;height:36%"></div>
-      <div class="hs" id="hs-chair"      data-obj="chair"      style="left:24%;top:41%;width:14%;height:39%"></div>
-      <div class="hs" id="hs-pics"       data-obj="pics"       style="left:9.5%;top:0%;width:11%;height:33%"></div>
-      <div class="hs" id="hs-shelf"      data-obj="shelf"      style="left:0%;top:0%;width:7%;height:34%"></div>
-      <div class="hs" id="hs-bin"        data-obj="bin"        style="left:18.5%;top:81%;width:5%;height:19%"></div>
-      <div class="hs" id="hs-radio"      data-obj="radio"      style="left:30.5%;top:34%;width:5.4%;height:11%"></div>
-    </div>
+    <div id="flash"></div>
+    <div id="hotspots"></div>
 
     <div id="hud">
-      <div id="objective"><span class="dot"></span><span class="lbl">الهدف:</span><span id="objective-text">لاقي عقد الشقة قبل الفجر</span></div>
+      <div id="objective"><span class="dot"></span><span class="lbl">الهدف:</span><span id="objective-text"></span></div>
+      <div id="areaName"></div>
 
       <div class="btn" id="btn-back" role="button" tabindex="0" aria-label="رجوع">
         <svg viewBox="0 0 24 24"><path d="M15 5 L8 12 L15 19"/></svg>
       </div>
-      <div class="btn" id="btn-menu" role="button" tabindex="0" aria-label="القائمة">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="1.1" fill="#e6dcc6" stroke="none"/><circle cx="12" cy="12" r="1.1" fill="#e6dcc6" stroke="none"/><circle cx="12" cy="18.5" r="1.1" fill="#e6dcc6" stroke="none"/></svg>
+      <div class="btn" id="btn-menu" role="button" tabindex="0" aria-label="الإعدادات">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.6V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.6 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
       </div>
       <div class="btn" id="btn-hint" role="button" tabindex="0" aria-label="تلميح">
         <svg viewBox="0 0 24 24"><path d="M9 17.5 h6"/><path d="M10 20.5 h4"/><path d="M12 3 a6 6 0 0 0 -3.6 10.8 c.6 .5 .9 1.2 .9 2 v.7 h5.4 v-.7 c0 -.8 .3 -1.5 .9 -2 A6 6 0 0 0 12 3 z"/></svg>
       </div>
 
-      <div id="menu">
-        <button id="menu-sound"><span>الصوت</span><span class="val" id="sound-val">مفتوح</span></button>
-        <div class="sep"></div>
-        <button id="menu-restart"><span>من الأول</span><span class="val">↺</span></button>
-      </div>
+      <button class="arrow hidden" id="arrow-right" aria-label="لف يمين">
+        <svg viewBox="0 0 24 24"><path d="M9 5 L16 12 L9 19"/></svg>
+      </button>
+      <button class="arrow hidden" id="arrow-left" aria-label="لف شمال">
+        <svg viewBox="0 0 24 24"><path d="M15 5 L8 12 L15 19"/></svg>
+      </button>
 
       <div id="inventory"></div>
       <div id="narration"></div>
       <div id="toast"></div>
     </div>
 
-    <div id="ending">
+    <div class="panel" id="settings">
       <div class="card">
-        <div class="kicker">صوت جدك على الشريط</div>
-        <div class="code" id="ending-code">٤٧٢</div>
-        <p id="ending-line">الخزنة اللي ورا لوحة الشرف. العقد جواها.</p>
-        <p class="quote">«مش المفتاح اللي بيدور... اللي بيفضل ساكت.»</p>
-        <button class="restart" id="btn-restart">من الأول</button>
+        <h2>الإعدادات</h2>
+        <div class="row"><span class="name">الصوت</span>
+          <span class="seg" id="set-sound"><button data-v="on">مفتوح</button><button data-v="off">مقفول</button></span></div>
+        <div class="row"><span class="name">مستوى الجو الصوتي</span><input type="range" id="set-vol" min="0" max="100" step="5"></div>
+        <div class="row"><span class="name">التلميحات</span>
+          <span class="seg" id="set-hints"><button data-v="on">مفتوحة</button><button data-v="off">مقفولة</button></span></div>
+        <div class="row"><span class="name">حجم الخط</span>
+          <span class="seg" id="set-text"><button data-v="0.85">صغير</button><button data-v="1">وسط</button><button data-v="1.2">كبير</button></span></div>
+        <div class="actions">
+          <button id="set-restart">من الأول</button>
+          <button id="set-credits">عن اللعبة</button>
+          <button class="danger" id="set-delete">امسح التقدم</button>
+          <button class="primary" id="set-close">إغلاق</button>
+        </div>
+        <div class="note" id="save-note"></div>
+      </div>
+    </div>
+
+    <div class="panel" id="keypad">
+      <div class="card">
+        <h2>خزنة حديد</h2>
+        <div id="codeSlots"><span class="cs"></span><span class="cs"></span><span class="cs"></span></div>
+        <div id="pad"></div>
+        <div class="actions"><button id="pad-close">إغلاق</button></div>
+        <div class="note" id="pad-note">تلات أرقام.</div>
+      </div>
+    </div>
+
+    <div class="panel" id="confirm">
+      <div class="card">
+        <h2 id="confirm-title">متأكد؟</h2>
+        <p class="note" id="confirm-text"></p>
+        <div class="actions">
+          <button id="confirm-no">لا</button>
+          <button class="danger" id="confirm-yes">أيوه</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="credits">
+      <div class="card">
+        <h2>الأوضة الأخيرة</h2>
+        <p class="note">
+          الفصل الأول: أربع أوضات وطرقة، وتلات زوايا كاميرا لكل أوضة.<br>
+          الصور والكود اتعملوا ليك مخصوص.<br>
+          الجو الصوتي متولّد في المتصفح — مفيش ملفات صوت.
+        </p>
+        <div class="actions"><button class="primary" id="credits-close">إغلاق</button></div>
+      </div>
+    </div>
+
+    <div class="panel" id="ending">
+      <div class="card">
+        <div class="kicker">آخر الليل</div>
+        <h1 id="ending-title">العقد</h1>
+        <p id="ending-line"></p>
+        <p class="quote" id="ending-quote"></p>
+        <div class="actions">
+          <button class="primary" id="ending-restart">من الأول</button>
+          <button id="ending-close">أكمل التمشية</button>
+        </div>
       </div>
     </div>
 
   </div>
 </div>
 <script>
-(function(){
-  "use strict";
+"use strict";
 
-  var stage      = document.getElementById('stage');
-  var narration  = document.getElementById('narration');
-  var inventory  = document.getElementById('inventory');
-  var ending     = document.getElementById('ending');
-  var menu       = document.getElementById('menu');
-  var toastEl    = document.getElementById('toast');
-  var objText    = document.getElementById('objective-text');
-  var SLOTS = 6;
+/* ======================= بيانات المشاهد ======================= */
+const ITEMS = {
+  key:      {name:'مفتاح نحاسي', icon:'<svg viewBox="0 0 32 32"><circle cx="10" cy="10" r="4.6"/><path d="M13.4 13.2 L24.5 24.3"/><path d="M21 21 L24 18"/><path d="M23.4 23.4 L26.2 20.6"/></svg>'},
+  tape:     {name:'بكرة شريط', icon:'<svg viewBox="0 0 32 32"><rect x="4.5" y="7" width="23" height="18" rx="2.4"/><circle cx="12" cy="15" r="3.4"/><circle cx="20.5" cy="15" r="3.4"/><path d="M11 21.6 h10"/></svg>'},
+  silver:   {name:'مفتاح فضي', icon:'<svg viewBox="0 0 32 32"><circle cx="11" cy="11" r="4.2"/><path d="M14 14 L25 25"/><path d="M21.5 21.5 L24 19"/><path d="M24 24 L26.5 21.5"/><path d="M8 8 l1.5 1.5"/></svg>'},
+  letter:   {name:'جواب جدك', icon:'<svg viewBox="0 0 32 32"><rect x="5" y="8" width="22" height="16" rx="2"/><path d="M5.5 9.5 L16 17 L26.5 9.5"/></svg>'},
+  deed:     {name:'العقد', icon:'<svg viewBox="0 0 32 32"><path d="M8 4 h12 l5 5 v19 H8 z"/><path d="M20 4 v5 h5"/><path d="M12 15 h9"/><path d="M12 19 h9"/><path d="M12 23 h6"/></svg>'}
+};
 
-  /* ---------- scale: --s is 1% of the stage width, everything sizes from it ---------- */
-  function fit(){
-    var ratio = 1672 / 941;
-    var w = Math.min(window.innerWidth, window.innerHeight * ratio);
-    var h = w / ratio;
-    stage.style.width  = Math.round(w) + 'px';
-    stage.style.height = Math.round(h) + 'px';
-    document.documentElement.style.setProperty('--s', (w / 100) + 'px');
+const AREAS = { study:'المكتب', hall:'الطرقة', living:'الصالة', kitchen:'المطبخ', bedroom:'أوضة جدك' };
+
+const NODES = {
+  /* ---------------- المكتب ---------------- */
+  'study.front': {
+    area:'study', img:'s_front.jpg',
+    edges:{ left:'study.desk', right:'study.cabinet' },
+    hs:[
+      {id:'fan',   x:41,  y:0,   w:17,  h:9,  look:'المروحة واقفة. لو لفّت كنت هحس إن الأوضة فيها حد.'},
+      {id:'clock', x:74.5,y:3.5, w:4.6, h:7.5,look:'الساعة ٢:٤٠. الفجر قرّب.'},
+      {id:'board', x:60,  y:12,  w:17,  h:26, look:'كورك بورد مليان أوراق. تقويم ١٩٨١ — يوم ١١ متعلّم بقلم أحمر.'},
+      {id:'window',x:35.5,y:11,  w:21,  h:31, look:'الشباك. الشارع فاضي، وبرج الكنيسة باين في النور.'},
+      {id:'chair', x:24,  y:41,  w:14,  h:39, look:'الكرسي متساب مشدود للورا. زي ما حد قام في نص الليل.'},
+      {id:'vinyl', x:0,   y:66,  w:13,  h:15, look:'أسطوانات قديمة. على أول واحدة: «الليلة اللي سكت فيها».'},
+      {id:'cabinet',x:64, y:40,  w:16,  h:42, go:'study.cabinet', look:'الدولاب الحديد. قرّب منه.'},
+      {id:'door',  x:80,  y:5,   w:20,  h:55, go:'hall.left', look:'باب المكتب. بيفتح على الطرقة.'}
+    ]
+  },
+  'study.cabinet': {
+    area:'study', img:'s_left.jpg',
+    edges:{ left:'study.front' },
+    layers:[{img:'s_left_drawer.jpg', flag:'drawer'}],
+    hs:[
+      {id:'drawer',x:57,  y:42,  w:13,  h:11, do:'drawer', look:'درج الخرايط مسنود على قفل نحاسي صغير.'},
+      {id:'board', x:48,  y:9,   w:19,  h:32, look:'ورق مثبّت بدبابيس. تقويم ١٩٨١، ويوم ١١ متعلّم بأحمر.'},
+      {id:'ext',   x:69.5,y:19,  w:3.5, h:16, look:'طفاية حريق متربة، شكلها مش مفتوحة من سنين.'},
+      {id:'plant', x:90,  y:66,  w:10,  h:24, look:'نبتة في الأصيص. ترابها مبلول — حد كان هنا قريب.'},
+      {id:'door',  x:78,  y:5,   w:21,  h:55, go:'hall.left', look:'باب المكتب. الزجاج المصنفر وراه نور باهت.'}
+    ]
+  },
+  'study.desk': {
+    area:'study', img:'s_right.jpg',
+    edges:{ right:'study.front' },
+    hs:[
+      {id:'ashtray',x:19.5,y:49.5,w:6.5,h:6.5, do:'ashtray', look:'طفاية سيجارة. الرماد متراكم.'},
+      {id:'deck',  x:26.5,y:15,  w:9,   h:24, do:'deck', look:'ديك الشريط. البكرتين فاضيين والرأس نضيف.'},
+      {id:'lamp',  x:11.5,y:16,  w:13,  h:25, look:'لمبة المكتب. النور دافي، بس مش واصل لآخر الأوضة.'},
+      {id:'phone', x:1.5, y:39,  w:10,  h:14, look:'التليفون الأرضي. الخط لسه حي — نغمة واحدة وبعدها سكوت.'},
+      {id:'console',x:6,  y:31,  w:17,  h:21, look:'الميكسر. مؤشرات النور بتترعش لوحدها كأن في حد بيتكلم.'},
+      {id:'vinyl', x:0,   y:49,  w:10,  h:13, look:'كوّمة أسطوانات، وواحدة لسه على الترابيزة.'}
+    ]
+  },
+
+  /* ---------------- الطرقة ---------------- */
+  'hall.left': {
+    area:'hall', img:'h_left.jpg',
+    edges:{ right:'hall.right' },
+    hs:[
+      {id:'doorStudy', x:29, y:16, w:14, h:54, go:'study.front', look:'باب عليه لوحة نحاسية صغيرة. ده المكتب.'},
+      {id:'doorLiving',x:58, y:11, w:13, h:59, go:'living.front', look:'باب الصالة. شايل ريحة تراب وسجاد قديم.'},
+      {id:'picture',   x:45, y:12, w:11, h:29, look:'صورة قديمة للبيت، مصوّرة في الصيف.'},
+      {id:'coat',      x:50, y:20, w:6,  h:18, look:'بالطو معلّق. لسه فيه ريحة سيجار.'},
+      {id:'window',    x:33, y:16, w:6,  h:16, look:'آخر الطرقة. نور الشارع الأزرق.'}
+    ]
+  },
+  'hall.right': {
+    area:'hall', img:'h_right.jpg',
+    edges:{ left:'hall.left' },
+    hs:[
+      {id:'doorKitchen', x:30, y:14, w:14, h:56, go:'kitchen.front', look:'باب المطبخ. تحته خط نور.'},
+      {id:'doorBedroom', x:57, y:12, w:14, h:58, go:'bedroom.front', look:'باب أوضة جدك. مقفول بس مش محتاج مفتاح.'},
+      {id:'phone',       x:2,  y:55, w:12, h:20, look:'تليفون على ترابيزة صغيرة. نفس التليفون اللي في المكتب؟'},
+      {id:'hat',         x:40, y:25, w:7,  h:15, look:'طاقية قديمة على الشماعة.'}
+    ]
+  },
+
+  /* ---------------- الصالة ---------------- */
+  'living.front': {
+    area:'living', img:'l_front.jpg',
+    edges:{ left:'living.left', right:'living.right' },
+    hs:[
+      {id:'sofa',   x:4,  y:37, w:32, h:53, look:'كنبة مشجرة. مكان واحد فيه انبعاج — مكانه هو.'},
+      {id:'table',  x:38, y:53, w:18, h:28, look:'ترابيزة قهوة. شمعدان وطفاية، ومنديل مكرمية.'},
+      {id:'lamp',   x:23, y:15, w:11, h:26, look:'أباجورة قايمة. النور دافي، بس خفيف.'},
+      {id:'tv',     x:66, y:35, w:13, h:21, look:'تليفونزيون قديم بهوائي أرنب. الشاشة سودة.'},
+      {id:'side',   x:82, y:36, w:16, h:24, look:'بوفيه عليه تمثال بورسلين وشوية صور.'},
+      {id:'hallway',x:0,  y:15, w:4,  h:70, go:'hall.left', look:'الطرقة من هنا.'}
+    ]
+  },
+  'living.left': {
+    area:'living', img:'l_left.jpg',
+    edges:{ right:'living.front' },
+    hs:[
+      {id:'photos', x:6,  y:0,  w:23, h:32, look:'صور عيلة. واحدة لجدك شاب واقف في نفس المكتب.'},
+      {id:'lamp',   x:24, y:10, w:11, h:30, look:'أباجورة القاعدة. الشيد بتاعها بقى لونه أصفر من العمر.'},
+      {id:'box',    x:27, y:36, w:8,  h:10, look:'علبة صغيرة على الترابيزة. جواها دبابيس وخرز.'},
+      {id:'sofa',   x:0,  y:35, w:34, h:65, look:'الكنبة من جنب. الكوسن اللي كان بيتسند عليه فاضي.'},
+      {id:'armchair',x:38,y:32, w:15, h:28, look:'كرسي قش. عليه شيلة مكرمية.'},
+      {id:'hallway',x:91, y:20, w:9,  h:70, go:'hall.left', look:'باب الطرقة.'}
+    ]
+  },
+  'living.right': {
+    area:'living', img:'l_right.jpg',
+    edges:{ left:'living.front' },
+    layers:[{img:'l_right_safe.jpg', flag:'safeSeen'},{img:'l_right_open.jpg', flag:'safeOpen'}],
+    hs:[
+      {id:'painting',x:71, y:5,  w:18, h:30, do:'painting', look:'لوحة لطبيعة. معلّقة مايلة شوية.'},
+      {id:'side',    x:49, y:35, w:20, h:27, look:'البوفيه. عليه تمثال بورسلين وفازة ناشفة.'},
+      {id:'phone',   x:42, y:53, w:8,  h:17, look:'تليفون أبيض قديم. الكابل بتاعه مقطوع.'},
+      {id:'tv',      x:28, y:35, w:11, h:20, look:'التليفونزيون من جنب. سلك الكهربا مش موصول.'},
+      {id:'hallway', x:63, y:15, w:14, h:60, go:'hall.left', look:'الطرقة.'}
+    ]
+  },
+
+  /* ---------------- المطبخ ---------------- */
+  'kitchen.front': {
+    area:'kitchen', img:'k_front.jpg',
+    edges:{ left:'kitchen.left', right:'kitchen.right' },
+    hs:[
+      {id:'sink',   x:66, y:25, w:12, h:12, look:'حوض ستانلس. الحنفية بتنقط لسه.'},
+      {id:'stove',  x:21, y:22, w:10, h:30, look:'بوتاجاز غاز. الكاتل لسه على النار من غير نار.'},
+      {id:'table',  x:80, y:30, w:18, h:40, look:'ترابيزة فورميكا. كرسيين، واحد متزحلق لورا.'},
+      {id:'fridge', x:2,  y:7,  w:11, h:45, look:'تلاتة باب. وشه مليان مغناطيسات وورق.'},
+      {id:'cabin',  x:55, y:7,  w:25, h:33, look:'دواليب مطبخ خشب. مقفولة بس مش بالمفتاح.'},
+      {id:'door',   x:0,  y:15, w:3,  h:70, go:'hall.right', look:'باب المطبخ على الطرقة.'}
+    ]
+  },
+  'kitchen.left': {
+    area:'kitchen', img:'k_left.jpg',
+    edges:{ right:'kitchen.front' },
+    layers:[{img:'k_left_can.jpg', flag:'canOpen'}],
+    hs:[
+      {id:'can',    x:33, y:56, w:7,  h:11, do:'can', look:'علبة بن صفيح. الغطا محكم.'},
+      {id:'bread',  x:26, y:47, w:6,  h:8,  look:'علبة عيش خشب. فاضية.'},
+      {id:'cabin',  x:7,  y:3,  w:42, h:50, look:'دواليب المطبخ. جواها أطباق وكوبايات.'},
+      {id:'stove',  x:49, y:30, w:14, h:40, look:'البوتاجاز من جنب. نضيف.'},
+      {id:'window', x:21, y:7,  w:22, h:30, look:'شباك المطبخ. الشارع ساكت.'}
+    ]
+  },
+  'kitchen.right': {
+    area:'kitchen', img:'k_right.jpg',
+    edges:{ left:'kitchen.front' },
+    hs:[
+      {id:'table',  x:63, y:50, w:17, h:27, look:'الترابيزة. ملح وفلفل وشمعة نصها محروق.'},
+      {id:'pantry', x:52, y:38, w:9,  h:38, do:'pantry', look:'مخزن صغير بضبة. جواه مكرونة وبقول.'},
+      {id:'cal',    x:63, y:18, w:4,  h:16, look:'تقويم ١٩٨١. نفس التقويم اللي في المكتب.'},
+      {id:'sink',   x:21, y:30, w:14, h:20, look:'الحوض من جنب. في طبق واحد متساب.'},
+      {id:'door',   x:38, y:12, w:10, h:62, go:'hall.right', look:'باب الطرقة.'}
+    ]
+  },
+
+  /* ---------------- أوضة جدك ---------------- */
+  'bedroom.front': {
+    area:'bedroom', img:'b_front.jpg',
+    edges:{ left:'bedroom.left', right:'bedroom.right' },
+    hs:[
+      {id:'bed',    x:7,  y:35, w:36, h:46, look:'سرير جدك. اللحاف مفرش بحالة نضيفة.'},
+      {id:'chest',  x:55, y:37, w:11, h:22, look:'كومودينو. عليه صورة صغيرة وساعة إيد.'},
+      {id:'wardrobe',x:63,y:0,  w:14, h:56, go:'bedroom.left', look:'دولاب خشب تقيل. قرّب منه.'},
+      {id:'armchair',x:77,y:35, w:14, h:35, look:'كرسي قماش. كارديجان متساب عليه.'},
+      {id:'window', x:38, y:0,  w:14, h:35, look:'الشباك. الستاير تقيلة.'},
+      {id:'door',   x:0,  y:10, w:5,  h:70, go:'hall.right', look:'باب الأوضة.'}
+    ]
+  },
+  'bedroom.left': {
+    area:'bedroom', img:'b_left.jpg',
+    edges:{ right:'bedroom.front' },
+    layers:[{img:'b_left_wardrobe.jpg', flag:'wardrobe'}],
+    hs:[
+      {id:'wardrobe',x:38, y:0,  w:18, h:56, do:'wardrobe', look:'دولاب جدك. الباب مقفول بمفتاح صغير.'},
+      {id:'tin',    x:47, y:29, w:8,  h:9,  do:'tin', look:'علبة صفيح صغيرة على رف الدولاب.'},
+      {id:'chest',  x:28, y:31, w:14, h:21, look:'كومودينو. علبة مجوهرات فاضية.'},
+      {id:'bed',    x:0,  y:19, w:31, h:68, look:'السرير من جنب. المخدة فيها انبعاج.'},
+      {id:'window', x:7,  y:0,  w:20, h:37, look:'الشباك. برّه ضلمة.'}
+    ]
+  },
+  'bedroom.right': {
+    area:'bedroom', img:'b_right.jpg',
+    edges:{ left:'bedroom.front' },
+    hs:[
+      {id:'lamp',   x:28, y:25, w:11, h:25, look:'أباجورة السرير. لسه مولّعة، زي ما حد سابها.'},
+      {id:'glasses',x:30, y:41, w:6,  h:7,  look:'نضارة قراية مطبوقة على جورنال امبارح.'},
+      {id:'armchair',x:56,y:31, w:14, h:31, look:'الكرسي. الكارديجان متساب عليه بترتيب.'},
+      {id:'window', x:7,  y:0,  w:18, h:37, look:'الشباك. الستارة مش مقفولة لآخرها.'},
+      {id:'bed',    x:0,  y:0,  w:25, h:60, look:'السرير من ناحية المخدة.'}
+    ]
   }
-  window.addEventListener('resize', fit);
-  window.addEventListener('orientationchange', function(){ setTimeout(fit, 120); });
+};
+
+const OBJECTIVES = {
+  0:'لاقي عقد الشقة قبل الفجر',
+  1:'افتح درج الخرايط بالمفتاح النحاسي',
+  2:'شغّل الشريط في ديك المكتب',
+  3:'افتح الخزنة في الصالة',
+  4:'المفتاح الفضي بتاع حاجة في أوضة جدك',
+  5:'اقرا الجواب اللي في علبة الصفيح',
+  6:'العقد في علبة البن في المطبخ',
+  7:'العقد في إيدك'
+};
+
+const HINTS = {
+  0:['بُص على المكتب. حاجة على الترابيزة فيها أكتر من رماد.','الطفاية. دوس عليها.'],
+  1:['المفتاح النحاسي بيفتح قفل نحاسي. فين القفل؟','لفّ يمين في المكتب — الدولاب الحديد.'],
+  2:['ديك الشريط على الشمال، جنب الميكسر. حط البكرة عليه.'],
+  3:['في الصالة حيطة عليها لوحة. اللوحة مش معلّقة صح.','لفّ يمين جوه الصالة، ودوس على اللوحة.'],
+  4:['الخزنة محتاجة تلات أرقام. الرقم اللي سمعته على الشريط.'],
+  5:['الدولاب في أوضة جدك. المفتاح الفضي بيفتحه.','لفّ شمال جوه أوضة جدك.'],
+  6:['اقرا الجواب. بيقول العقد فين.'],
+  7:['علبة البن على الكounter الشمال في المطبخ.','المطبخ: لفّ شمال، ودوس على علبة البن.']
+};
+</script>
+<script>
+"use strict";
+(function(){
+  const $ = id => document.getElementById(id);
+  const stage=$('stage'), scenes=$('scenes'), hotspots=$('hotspots'), flash=$('flash');
+  const objText=$('objective-text'), areaName=$('areaName'), narration=$('narration'), invEl=$('inventory');
+  const arrowL=$('arrow-left'), arrowR=$('arrow-right'), toastEl=$('toast');
+  const SLOTS=6, SAVE_KEY='radio_room_ch1_v2', CFG_KEY='radio_room_cfg_v2', CODE=['٤','٧','٢'];
+
+  let S = {node:'study.front', inv:[], flags:{}, sel:null, hintI:0, ended:false};
+  let CFG = {sound:true, vol:60, hints:true, text:1};
+  let padEntry = [];
+
+  /* ---------------- scale ---------------- */
+  function fit(){
+    const ratio = 16/9;
+    const w = Math.min(window.innerWidth, window.innerHeight*ratio);
+    stage.style.width = Math.round(w)+'px';
+    stage.style.height = Math.round(w/ratio)+'px';
+    document.documentElement.style.setProperty('--s',(w/100)+'px');
+  }
+  window.addEventListener('resize',fit);
+  window.addEventListener('orientationchange',()=>setTimeout(fit,120));
   fit();
 
-  /* ---------- dust motes in the lamp beam ---------- */
-  (function motes(){
-    var host = document.getElementById('motes');
-    for (var i = 0; i < 16; i++){
-      var m = document.createElement('div');
-      m.className = 'mote';
-      m.style.left = (3 + Math.random() * 34) + '%';
-      m.style.top  = (28 + Math.random() * 40) + '%';
-      m.style.animationDuration = (9 + Math.random() * 9).toFixed(1) + 's';
-      m.style.animationDelay = (-Math.random() * 12).toFixed(1) + 's';
-      m.style.opacity = '0';
+  /* ---------------- dust ---------------- */
+  (function(){
+    const host=$('motes');
+    for(let i=0;i<14;i++){
+      const m=document.createElement('div'); m.className='mote';
+      m.style.left=(6+Math.random()*40)+'%'; m.style.top=(25+Math.random()*45)+'%';
+      m.style.animationDuration=(9+Math.random()*9).toFixed(1)+'s';
+      m.style.animationDelay=(-Math.random()*12).toFixed(1)+'s';
       host.appendChild(m);
     }
   })();
 
-  /* ---------- sound (WebAudio only, no files) ---------- */
-  var audio = { ctx:null, hum:null, on:true };
-  function ensureAudio(){
-    if (audio.ctx) return audio.ctx;
-    var AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return null;
-    audio.ctx = new AC();
-    return audio.ctx;
-  }
+  /* ---------------- audio ---------------- */
+  const audio={ctx:null,hum:null};
+  function ensureAudio(){ if(audio.ctx) return audio.ctx; const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return null; audio.ctx=new AC(); return audio.ctx; }
+  function humLevel(){ return CFG.sound ? (CFG.vol/100)*0.055 : 0; }
   function startHum(){
-    var ctx = ensureAudio(); if (!ctx || audio.hum || !audio.on) return;
-    var g = ctx.createGain(); g.gain.value = 0.0; g.connect(ctx.destination);
-    var o1 = ctx.createOscillator(); o1.type = 'sine'; o1.frequency.value = 55;
-    var o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = 82.7;
-    var o3 = ctx.createOscillator(); o3.type = 'triangle'; o3.frequency.value = 110; 
-    var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420;
-    var g3 = ctx.createGain(); g3.gain.value = 0.18;
+    const ctx=ensureAudio(); if(!ctx) return;
+    if(audio.hum){ try{ audio.hum.g.gain.linearRampToValueAtTime(humLevel(), ctx.currentTime+0.6);}catch(e){} return; }
+    const g=ctx.createGain(); g.gain.value=0; g.connect(ctx.destination);
+    const lp=ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=420;
+    const o1=ctx.createOscillator(); o1.type='sine'; o1.frequency.value=55;
+    const o2=ctx.createOscillator(); o2.type='sine'; o2.frequency.value=82.7;
+    const o3=ctx.createOscillator(); o3.type='triangle'; o3.frequency.value=110;
+    const g3=ctx.createGain(); g3.gain.value=0.16;
     o1.connect(lp); o2.connect(lp); o3.connect(g3); g3.connect(lp); lp.connect(g);
     o1.start(); o2.start(); o3.start();
-    g.gain.linearRampToValueAtTime(0.030, ctx.currentTime + 2.5);
-    audio.hum = { g:g, nodes:[o1,o2,o3] };
+    g.gain.linearRampToValueAtTime(humLevel(), ctx.currentTime+2.0);
+    audio.hum={g,nodes:[o1,o2,o3]};
   }
-  function stopHum(){
-    if (!audio.hum || !audio.ctx) return;
-    var ctx = audio.ctx, h = audio.hum;
-    try { h.g.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.6); } catch(e){}
-    setTimeout(function(){ h.nodes.forEach(function(n){ try{ n.stop(); }catch(e){} }); }, 700);
-    audio.hum = null;
+  function setHumLevel(){ if(audio.hum&&audio.ctx){ try{ audio.hum.g.gain.linearRampToValueAtTime(humLevel(), audio.ctx.currentTime+0.3);}catch(e){} } }
+  function blip(freq,dur,type,vol){
+    if(!CFG.sound) return; const ctx=ensureAudio(); if(!ctx) return;
+    const o=ctx.createOscillator(), g=ctx.createGain();
+    o.type=type||'sine'; o.frequency.setValueAtTime(freq,ctx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(Math.max(60,freq*0.62),ctx.currentTime+dur);
+    const peak=(vol||0.06)*(0.3+CFG.vol/100);
+    g.gain.setValueAtTime(0.0001,ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(peak,ctx.currentTime+0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+dur);
+    o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime+dur+0.02);
   }
-  function blip(freq, dur, type, vol){
-    var ctx = ensureAudio(); if (!ctx || !audio.on) return;
-    var o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = type || 'sine';
-    o.frequency.setValueAtTime(freq, ctx.currentTime);
-    o.frequency.exponentialRampToValueAtTime(Math.max(60, freq * 0.62), ctx.currentTime + dur);
-    g.gain.setValueAtTime(0.0001, ctx.currentTime);
-    g.gain.exponentialRampToValueAtTime(vol || 0.06, ctx.currentTime + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
-    o.connect(g); g.connect(ctx.destination);
-    o.start(); o.stop(ctx.currentTime + dur + 0.02);
-  }
-  function pickupSound(){ blip(880, 0.16, 'sine', 0.07); setTimeout(function(){ blip(1320, 0.22, 'sine', 0.05); }, 110); }
+  function pickupSound(){ blip(880,0.16,'sine',0.07); setTimeout(()=>blip(1320,0.22,'sine',0.05),110); }
   function tapeSound(){
-    var ctx = ensureAudio(); if (!ctx || !audio.on) return;
-    var len = 3.2, buf = ctx.createBuffer(1, ctx.sampleRate * len, ctx.sampleRate);
-    var d = buf.getChannelData(0);
-    for (var i = 0; i < d.length; i++){
-      var env = Math.min(1, i / (ctx.sampleRate * 0.4)) * Math.min(1, (d.length - i) / (ctx.sampleRate * 0.6));
-      d[i] = (Math.random() * 2 - 1) * 0.35 * env;
+    if(!CFG.sound) return; const ctx=ensureAudio(); if(!ctx) return;
+    const len=3.4, buf=ctx.createBuffer(1,Math.floor(ctx.sampleRate*len),ctx.sampleRate), d=buf.getChannelData(0);
+    for(let i=0;i<d.length;i++){
+      const env=Math.min(1,i/(ctx.sampleRate*0.4))*Math.min(1,(d.length-i)/(ctx.sampleRate*0.6));
+      d[i]=(Math.random()*2-1)*0.35*env;
     }
-    var src = ctx.createBufferSource(); src.buffer = buf;
-    var bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1700; bp.Q.value = 0.6;
-    var g = ctx.createGain(); g.gain.value = 0.06;
-    src.connect(bp); bp.connect(g); g.connect(ctx.destination);
-    src.start();
+    const src=ctx.createBufferSource(); src.buffer=buf;
+    const bp=ctx.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=1700; bp.Q.value=0.6;
+    const g=ctx.createGain(); g.gain.value=0.05*(0.3+CFG.vol/100);
+    src.connect(bp); bp.connect(g); g.connect(ctx.destination); src.start();
   }
 
-  /* ---------- items ---------- */
-  var ICONS = {
-    key:  '<svg viewBox="0 0 32 32"><circle cx="10" cy="10" r="4.6"/><path d="M13.4 13.2 L24.5 24.3"/><path d="M21 21 L24 18"/><path d="M23.4 23.4 L26.2 20.6"/></svg>',
-    tape: '<svg viewBox="0 0 32 32"><rect x="4.5" y="7" width="23" height="18" rx="2.4"/><circle cx="12" cy="15" r="3.4"/><circle cx="20.5" cy="15" r="3.4"/><path d="M11 21.6 h10"/></svg>'
-  };
-  var NAMES = { key:'مفتاح نحاسي', tape:'بكرة شريط' };
+  /* ---------------- save ---------------- */
+  function save(){
+    try{ localStorage.setItem(SAVE_KEY, JSON.stringify({node:S.node,inv:S.inv,flags:S.flags,ended:S.ended})); }catch(e){}
+  }
+  function load(){
+    try{
+      const raw=localStorage.getItem(SAVE_KEY); if(!raw) return false;
+      const d=JSON.parse(raw);
+      if(!d||!d.node||!NODES[d.node]) return false;
+      S.node=d.node; S.inv=d.inv||[]; S.flags=d.flags||{}; S.ended=!!d.ended;
+      return true;
+    }catch(e){ return false; }
+  }
+  function saveCfg(){ try{ localStorage.setItem(CFG_KEY, JSON.stringify(CFG)); }catch(e){} }
+  function loadCfg(){
+    try{ const raw=localStorage.getItem(CFG_KEY); if(raw){ Object.assign(CFG, JSON.parse(raw)); } }catch(e){}
+  }
 
-  var state = { key:false, drawer:false, tape:false, done:false, selected:null, started:false };
-  var inv = [];
-
+  /* ---------------- render ---------------- */
+  function stageIndex(){
+    if(S.flags.deed) return 7;
+    if(S.flags.letter) return 6;
+    if(S.flags.wardrobe) return 5;
+    if(S.flags.safeOpen) return 4;
+    if(S.flags.tapePlayed) return 3;
+    if(S.flags.drawer) return 2;
+    if(S.flags.key) return 1;
+    return 0;
+  }
+  function renderScenes(){
+    const n=NODES[S.node];
+    scenes.innerHTML='';
+    const base=document.createElement('img'); base.className='view on'; base.src=n.img; base.alt='';
+    scenes.appendChild(base);
+    (n.layers||[]).forEach(L=>{
+      const im=document.createElement('img');
+      im.className='view'+(S.flags[L.flag]?' on':'');
+      im.dataset.flag=L.flag; im.src=L.img; im.alt='';
+      scenes.appendChild(im);
+    });
+  }
+  function syncLayers(){
+    Array.prototype.forEach.call(scenes.querySelectorAll('img[data-flag]'),im=>{
+      im.classList.toggle('on', !!S.flags[im.dataset.flag]);
+    });
+  }
+  function renderHotspots(){
+    const n=NODES[S.node];
+    hotspots.innerHTML='';
+    n.hs.forEach(h=>{
+      const d=document.createElement('div');
+      d.className='hs'; d.dataset.obj=h.id;
+      d.style.cssText=`left:${h.x}%;top:${h.y}%;width:${h.w}%;height:${h.h}%`;
+      d.addEventListener('click',ev=>{ ev.stopPropagation(); tap(h); });
+      hotspots.appendChild(d);
+    });
+  }
   function renderInventory(){
-    inventory.innerHTML = '';
-    for (var i = 0; i < SLOTS; i++){
-      var slot = document.createElement('div');
-      slot.className = 'slot';
-      var id = inv[i];
-      if (id){
-        slot.classList.add('filled');
-        slot.setAttribute('data-item', id);
-        slot.setAttribute('aria-label', NAMES[id]);
-        if (state.selected === id) slot.classList.add('selected');
-        slot.innerHTML = ICONS[id];
-        slot.addEventListener('click', function(ev){
+    invEl.innerHTML='';
+    for(let i=0;i<SLOTS;i++){
+      const slot=document.createElement('div'); slot.className='slot';
+      const id=S.inv[i];
+      if(id){
+        slot.classList.add('filled'); slot.dataset.item=id;
+        slot.setAttribute('aria-label',ITEMS[id].name);
+        if(S.sel===id) slot.classList.add('selected');
+        slot.innerHTML=ITEMS[id].icon;
+        slot.addEventListener('click',ev=>{
           ev.stopPropagation();
-          var it = this.getAttribute('data-item');
-          state.selected = (state.selected === it) ? null : it;
-          blip(520, 0.08, 'sine', 0.04);
+          S.sel = (S.sel===id)?null:id;
+          blip(520,0.08,'sine',0.04);
           renderInventory();
-          if (state.selected) showLine('ماسك ال' + NAMES[it] + '. دوس على حاجة تستخدمه فيها.', 3000);
+          if(S.sel) showLine('ماسك ال'+ITEMS[id].name+'. دوس على حاجة تستخدمه فيها.',3000);
         });
       }
-      inventory.appendChild(slot);
+      invEl.appendChild(slot);
     }
-    stage.classList.toggle('holding', !!state.selected);
+    stage.classList.toggle('holding',!!S.sel);
+  }
+  function render(){
+    const n=NODES[S.node];
+    renderScenes(); renderHotspots(); renderInventory();
+    arrowL.classList.toggle('hidden',!(n.edges&&n.edges.left));
+    arrowR.classList.toggle('hidden',!(n.edges&&n.edges.right));
+    objText.textContent=OBJECTIVES[stageIndex()];
+    save();
+  }
+  function showAreaName(){
+    areaName.textContent=AREAS[NODES[S.node].area];
+    areaName.classList.add('show');
+    clearTimeout(showAreaName.t);
+    showAreaName.t=setTimeout(()=>areaName.classList.remove('show'),2200);
+  }
+  function goTo(id,quiet){
+    if(!NODES[id]) return;
+    flash.classList.add('on');
+    setTimeout(()=>{
+      S.node=id; S.sel=null;
+      render(); showAreaName();
+      flash.classList.remove('on');
+      if(!quiet) blip(320,0.1,'sine',0.03);
+    },260);
   }
 
-  function addItem(id){
-    if (inv.indexOf(id) !== -1) return;
-    inv.push(id);
-    renderInventory();
-    pickupSound();
+  /* ---------------- narration ---------------- */
+  let narrT=null;
+  function showLine(html,ms){
+    narration.innerHTML=html; narration.classList.add('show');
+    clearTimeout(narrT);
+    narrT=setTimeout(()=>narration.classList.remove('show'),ms||4200);
   }
-
-  /* ---------- narration ---------- */
-  var narrTimer = null;
-  function showLine(html, ms){
-    narration.innerHTML = html;
-    narration.classList.add('show');
-    if (narrTimer) clearTimeout(narrTimer);
-    narrTimer = setTimeout(function(){ narration.classList.remove('show'); }, ms || 4200);
-  }
-  var toastTimer = null;
+  let toastT=null;
   function toast(t){
-    toastEl.textContent = t;
-    toastEl.classList.add('show');
-    if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(function(){ toastEl.classList.remove('show'); }, 2200);
+    toastEl.textContent=t; toastEl.classList.add('show');
+    clearTimeout(toastT); toastT=setTimeout(()=>toastEl.classList.remove('show'),2200);
   }
 
-  /* ---------- what every object says ---------- */
-  var LINES = {
-    fan:     'المروحة واقفة. لو لفّت كنت هحس إن الأوضة فيها حد.',
-    clock:   'الساعة ٢:٤٠. الفجر قرّب وأنا لسه واقف هنا.',
-    door:    'باب الأوضة. مقفول من برّه، والمقبض بارد.',
-    glass:   'الزجاج المصنفر. النور اللي وراه مش نور سقاية... واقف مش بيتحرك.',
-    board:   'كورك بورد مليان أوراق. تقويم ١٩٨١ — يوم ١١ متعلّم بقلم أحمر.',
-    ext:     'طفاية حريق متربة. شكلها مش مفتوحة من سنين.',
-    cabinet: 'دولاب حديد تقيل. الدرج اللي فوق هو اللي عليه القفل.',
-    console: 'الميكسر. مؤشرات النور بتترعش لوحدها كأن في حد بيتكلم في الميكسر.',
-    phone:   'التليفون الأرضي. الخط لسه حي — نغمة واحدة وبعدها سكوت.',
-    lamp:    'لمبة المكتب. النور دافي، بس مش واصل لآخر الأوضة.',
-    mug:     'فنجان قهوة ناشف. البُنّ لسه عالق في قاعه.',
-    vinyl:   'أسطوانات قديمة. على أول واحدة مكتوب بخط إيده: «الليلة اللي سكت فيها».',
-    window:  'الشباك. الشارع فاضي، وبرج الكنيسة باين في النور.',
-    plant2:  'نبتة على الرف. حد بيسقيها لسه؟',
-    plant1:  'نبتة كبيرة في الأصيص. ترابها مبلول — حد كان هنا قريب.',
-    chair:   'الكرسي متساب مشدود للورا. زي ما حد قام في نص الليل.',
-    pics:    'صور على الحيطة. واحدة منهم ليه واقف في المحطة، لسه شاب.',
-    shelf:   'أرفف فيها شرايط كاسيت مرصوصة، ومكتوب على كل واحدة تاريخ.',
-    bin:     'سلة مهملات. فيها ورق مقطّع، مش محروق.',
-    radio:   'راديو صغير. مؤشره واقف على موجة مفيش عليها حاجة.'
+  /* ---------------- items ---------------- */
+  function hasItem(id){ return S.inv.indexOf(id)!==-1; }
+  function addItem(id){ if(hasItem(id)) return; S.inv.push(id); renderInventory(); pickupSound(); save(); }
+  function removeItem(id){ const i=S.inv.indexOf(id); if(i!==-1){ S.inv.splice(i,1); renderInventory(); save(); } }
+
+  /* ---------------- puzzle ---------------- */
+  const HANDLERS={
+    ashtray(){
+      if(!S.flags.key&&!S.flags.drawer){
+        S.flags.key=true; addItem('key');
+        showLine('شِلت الطفاية... <span class="who">مفتاح نحاسي صغير</span> كان مدفون في الرماد.',4800);
+        objText.textContent=OBJECTIVES[1];
+      } else showLine('مفيش حاجة تانية غير الرماد.');
+    },
+    drawer(){
+      if(S.flags.drawer){ showLine('الدرج مفتوح، ومفيش فيه حاجة تانية.'); return; }
+      if(hasItem('key')||S.flags.key){
+        S.flags.drawer=true; syncLayers(); addItem('tape');
+        objText.textContent=OBJECTIVES[2];
+        showLine('المفتاح دار في القفل. <span class="who">بكرة شريط</span> جوه الدرج، ورا الخرايط.',5200);
+        blip(300,0.18,'triangle',0.05); save();
+      } else {
+        showLine('قفل نحاسي صغير. محتاج مفتاح.');
+        blip(240,0.1,'triangle',0.03);
+      }
+    },
+    deck(){
+      if(S.flags.tapePlayed){ showLine('الشريط لسه بيلفّ. «أربعة، سبعة، اتنين».'); return; }
+      if(hasItem('tape')) playTape();
+      else { showLine('ديك الشريط. البكرتين فاضيين والرأس نضيف. محتاج بكرة.'); blip(240,0.1,'triangle',0.03); }
+    },
+    painting(){
+      if(S.flags.safeOpen){ showLine('الخزنة فاضية.'); return; }
+      if(S.flags.safeSeen){ openKeypad(); return; }
+      S.flags.safeSeen=true; syncLayers(); save();
+      objText.textContent=OBJECTIVES[4];
+      showLine('حرّكت اللوحة... <span class="who">خزنة حديد صغيرة</span> في الحيطة، وقفلها أرقام.',5200);
+      blip(300,0.16,'triangle',0.05);
+    },
+    wardrobe(){
+      if(S.flags.wardrobe){ showLine('الدولاب مفتوح. علبة الصفيح على الرف.'); return; }
+      if(hasItem('silver')||S.flags.silver){
+        S.flags.wardrobe=true; syncLayers(); removeItem('silver');
+        objText.textContent=OBJECTIVES[5];
+        showLine('المفتاح الفضي دار. <span class="who">الدولاب اتفتح</span> — وعلى الرف علبة صفيح صغيرة.',5200);
+        blip(300,0.18,'triangle',0.05); save();
+      } else showLine('الدولاب مقفول بمفتاح صغير. مش أي مفتاح.');
+    },
+    tin(){
+      if(!S.flags.wardrobe){ showLine('مش باين من برّه. الدولاب مقفول.'); return; }
+      if(S.flags.letter){ showLine('العلبة فاضية غير الجواب اللي قريته.'); return; }
+      S.flags.letter=true; addItem('letter');
+      objText.textContent=OBJECTIVES[6];
+      showLine('جوه العلبة <span class="who">جواب بخط إيد جدك</span>: «العقد مش في الخزنة. أنا حطيته في حتة مفيش حد هيبص فيها: علبة البن في المطبخ.»',8000);
+      save();
+    },
+    can(){
+      if(S.flags.deed){ showLine('العلبة فاضية.'); return; }
+      if(!S.flags.letter){ showLine('علبة بن. الغطا محكم — ومفيش سبب تدوّر جواها دلوقتي.'); return; }
+      if(S.flags.canOpen){ showLine('البُنّ على الترابيزة، والورق في إيدك.'); return; }
+      S.flags.canOpen=true; syncLayers(); save();
+      showLine('فتحت علبة البن... تحت البُنّ في <span class="who">ورق مطبوق</span>.',4200);
+      setTimeout(takeDeed,1600);
+    },
+    pantry(){ showLine('مخزن صغير: مكرونة، بقول، وشوية توابل قديمة.'); }
   };
 
-  /* ---------- puzzle ---------- */
-  function openDrawer(){
-    if (state.drawer) { showLine('الدرج مفتوح، ومفيش فيه حاجة تانية.'); return; }
-    state.drawer = true;
-    state.key = true;
-    state.selected = null;
-    renderInventory();
-    showLine('<span class="who">المفتاح دار في القفل.</span> الدرج اتفتح لآخره — ورا الخرايط فيه بكرة شريط.', 5200);
-    setTimeout(function(){
-      addItem('tape');
-      state.tape = true;
-      showLine('خدت البكرة. مكتوب على الاستيكر بخط إيده: «متسمعش ده لوحدك.»', 5000);
-      blip(300, 0.18, 'triangle', 0.05);
-    }, 900);
-  }
-
   function playTape(){
-    if (state.done) return;
-    state.done = true;
-    state.selected = null;
-    renderInventory();
-    objText.textContent = 'الرقم اللي على الشريط';
+    removeItem('tape'); S.flags.tapePlayed=true; save();
+    objText.textContent=OBJECTIVES[3];
     tapeSound();
-    showLine('ركّبت البكرة. الشريط بدأ يلفّ، والرأس بيصفر.', 3000);
-    setTimeout(function(){
-      showLine('صوت جدك، باهت: «لو الدرج اتفتح... يبقى الرقم أربعة، سبعة، اتنين.»', 5200);
-    }, 2400);
-    setTimeout(function(){
-      ending.classList.add('show');
-      narration.classList.remove('show');
-      blip(196, 0.5, 'sine', 0.06);
-    }, 7200);
+    showLine('ركّبت البكرة. الشريط بدأ يلفّ، والرأس بيصفر.',3000);
+    setTimeout(()=>{
+      showLine('صوت جدك، باهت: «الرقم... <span class="who">أربعة، سبعة، اتنين</span>. الخزنة ورا لوحة الصالة.»',7000);
+    },2400);
+  }
+  function takeDeed(){
+    if(S.flags.deed) return;
+    S.flags.deed=true; addItem('deed'); save();
+    objText.textContent=OBJECTIVES[7];
+    showLine('العقد. اسم الشقة، واسم جدك، وتوقيعه.',3800);
+    setTimeout(showEnding,3000);
+  }
+  function showEnding(){
+    if(S.ended){ return; }
+    S.ended=true; save();
+    $('ending-line').textContent='العقد في إيدك. بس لما فتحته، لقيت ورقة تانية مطبوقة جواه، بخط جدك.';
+    $('ending-quote').textContent='«لو وصلت لحد هنا، يبقى انت اللي كنت مستنيه. الشقة مش هي اللي هتتباع... أنا سايبلك حاجة تانية، والمفتاح الفضي هو أولها.»';
+    $('ending').classList.add('show');
+    blip(196,0.5,'sine',0.06);
   }
 
-  function tryUse(item, obj){
-    if (item === 'key' && obj === 'drawer'){ useKey(); return; }
-    if (item === 'tape' && obj === 'deck'){ playTape(); return; }
-    blip(200, 0.14, 'square', 0.035);
-    showLine('مش هينفع هنا.');
-  }
-  function useKey(){
-    state.selected = null;
-    renderInventory();
-    if (state.drawer){ showLine('الدرج مفتوح خلاص.'); return; }
-    openDrawer();
-  }
-
-  function look(obj){
-    if (obj === 'drawer'){
-      if (state.drawer){ showLine('الدرج فاضي دلوقتي. الخرايط بس.'); return; }
-      if (state.key){ showLine('المفتاح في جيبك. <span class="who">دخل القفل وداس.</span>', 3200); openDrawer(); return; }
-      showLine('درج الخرايط مسنود على قفل نحاسي صغير. محتاج مفتاح.');
-      blip(240, 0.1, 'triangle', 0.03);
-      return;
-    }
-    if (obj === 'deck'){
-      if (state.done) return;
-      if (state.tape){ playTape(); return; }
-      showLine('ديك الشريط. البكرتين فاضيين والرأس نضيف. محتاج بكرة.');
-      blip(240, 0.1, 'triangle', 0.03);
-      return;
-    }
-    if (obj === 'ashtray'){
-      if (!state.key && !state.drawer){
-        state.key = true;
-        showLine('شِلت الطفاية... <span class="who">مفتاح نحاسي صغير</span> كان مدفون في الرماد.', 4800);
-        addItem('key');
-        return;
-      }
-      showLine('مفيش حاجة تانية غير الرماد.');
-      return;
-    }
-    if (LINES[obj]){ showLine(LINES[obj]); blip(420, 0.06, 'sine', 0.025); }
-  }
-
-  /* ---------- hotspots ---------- */
-  Array.prototype.forEach.call(document.querySelectorAll('.hs'), function(el){
-    var obj = el.getAttribute('data-obj');
-    el.addEventListener('click', function(ev){
-      ev.stopPropagation();
-      startHum();
-      if (state.selected){ tryUse(state.selected, obj); }
-      else { look(obj); }
-    });
-  });
-  stage.addEventListener('click', function(){
-    if (state.selected){ state.selected = null; renderInventory(); }
-  });
-
-  /* ---------- hint ---------- */
-  function highlight(obj){
-    var el = document.querySelector('.hs[data-obj="' + obj + '"]');
-    if (!el) return;
-    el.classList.remove('hinted');
-    void el.offsetWidth;
-    el.classList.add('hinted');
-    setTimeout(function(){ el.classList.remove('hinted'); }, 5200);
-  }
-  document.getElementById('btn-hint').addEventListener('click', function(ev){
-    ev.stopPropagation();
+  /* ---------------- taps ---------------- */
+  function tap(h){
     startHum();
-    if (state.done){ toast('خلصت الأوضة.'); return; }
-    if (!state.key){
-      showLine('بُص على المكتب، حاجة بيتراكم فيها الرماد. الطفاية مش رماد بس.', 5200);
-      highlight('ashtray');
-    } else if (!state.drawer){
-      showLine('المفتاح النحاسي صغير. في قفل نحاسي في درج الخرايط على اليمين.', 5200);
-      highlight('drawer');
-    } else {
-      showLine('البكرة محتاجة حاجة تلفّها. ديك الشريط على الشمال، جنب الميكسر.', 5200);
-      highlight('deck');
+    if(S.sel){
+      if(h.do==='drawer'&&S.sel==='key'){ S.sel=null; renderInventory(); HANDLERS.drawer(); return; }
+      if(h.do==='wardrobe'&&S.sel==='silver'){ S.sel=null; renderInventory(); HANDLERS.wardrobe(); return; }
+      if(h.do==='deck'&&S.sel==='tape'){ S.sel=null; renderInventory(); HANDLERS.deck(); return; }
+      blip(200,0.14,'square',0.035);
+      showLine('مش هينفع هنا.');
+      return;
     }
-    blip(660, 0.12, 'sine', 0.045);
-  });
-
-  /* ---------- hud buttons ---------- */
-  document.getElementById('btn-back').addEventListener('click', function(ev){
-    ev.stopPropagation();
-    toast('دي أوضة واحدة في التجربة — مفيش رجوع.');
-  });
-  document.getElementById('btn-menu').addEventListener('click', function(ev){
-    ev.stopPropagation();
-    menu.classList.toggle('open');
-  });
-  document.getElementById('menu-sound').addEventListener('click', function(ev){
-    ev.stopPropagation();
-    audio.on = !audio.on;
-    document.getElementById('sound-val').textContent = audio.on ? 'مفتوح' : 'مقفول';
-    if (audio.on){ startHum(); } else { stopHum(); }
-  });
-  document.getElementById('menu-restart').addEventListener('click', function(ev){
-    ev.stopPropagation();
-    restart();
-  });
-  document.getElementById('btn-restart').addEventListener('click', restart);
-  document.addEventListener('click', function(){ menu.classList.remove('open'); });
-  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') menu.classList.remove('open'); });
-
-  /* ---------- reset ---------- */
-  function restart(){
-    state = { key:false, drawer:false, tape:false, done:false, selected:null, started:false };
-    inv = [];
-    ending.classList.remove('show');
-    menu.classList.remove('open');
-    objText.textContent = 'لاقي عقد الشقة قبل الفجر';
-    renderInventory();
-    showLine('من الأول. الساعة ٢:٤٠، والعقد لازم يبان قبل الفجر.', 4200);
+    if(h.do&&HANDLERS[h.do]){ HANDLERS[h.do](h); return; }
+    if(h.go){ goTo(h.go); return; }
+    showLine(h.look||'...');
+    blip(420,0.06,'sine',0.02);
   }
 
-  renderInventory();
-  setTimeout(function(){
-    showLine('الساعة ٢:٤٠. شقة جدك هتتبيع بكرة الصبح، وعقد الشقة مش موجود. دوس على حاجة.', 6200);
-  }, 700);
+  /* ---------------- arrows ---------------- */
+  arrowL.addEventListener('click',ev=>{ ev.stopPropagation(); startHum(); const n=NODES[S.node]; if(n.edges&&n.edges.left) goTo(n.edges.left); });
+  arrowR.addEventListener('click',ev=>{ ev.stopPropagation(); startHum(); const n=NODES[S.node]; if(n.edges&&n.edges.right) goTo(n.edges.right); });
+  stage.addEventListener('click',()=>{ if(S.sel){ S.sel=null; renderInventory(); } });
 
-  /* small hook so an automated test can read state */
-  window.__game = { state: function(){ return state; }, inv: function(){ return inv.slice(); } };
+  /* ---------------- hints ---------------- */
+  const HINT_TARGET={0:['study.desk','ashtray'],1:['study.cabinet','drawer'],2:['study.desk','deck'],3:['living.right','painting'],4:['living.right','painting'],5:['bedroom.left','wardrobe'],6:['bedroom.left','tin'],7:['kitchen.left','can']};
+  $('btn-hint').addEventListener('click',ev=>{
+    ev.stopPropagation(); startHum();
+    const i=stageIndex();
+    const list=HINTS[i]||['مفيش تلميح هنا.'];
+    const txt=list[Math.min(S.hintI,list.length-1)];
+    S.hintI=(S.hintI+1)%list.length;
+    showLine(txt,6000); blip(660,0.12,'sine',0.045);
+    const t=HINT_TARGET[i];
+    if(t){
+      if(t[0]===S.node){
+        const el=hotspots.querySelector('.hs[data-obj="'+t[1]+'"]');
+        if(el){ el.classList.remove('hinted'); void el.offsetWidth; el.classList.add('hinted'); setTimeout(()=>el.classList.remove('hinted'),5200); }
+      } else {
+        toast('التلميح في '+AREAS[NODES[t[0]].area]);
+      }
+    }
+  });
+
+  /* ---------------- settings ---------------- */
+  const settings=$('settings');
+  function syncSettingsUI(){
+    Array.prototype.forEach.call($('set-sound').children,b=>b.classList.toggle('on',(b.dataset.v==='on')===CFG.sound));
+    Array.prototype.forEach.call($('set-hints').children,b=>b.classList.toggle('on',(b.dataset.v==='on')===CFG.hints));
+    Array.prototype.forEach.call($('set-text').children,b=>b.classList.toggle('on',parseFloat(b.dataset.v)===CFG.text));
+    $('set-vol').value=CFG.vol;
+    $('btn-hint').classList.toggle('hidden',!CFG.hints);
+    document.documentElement.style.setProperty('--fs',CFG.text);
+    $('save-note').textContent = S.inv.length||Object.keys(S.flags).length ? 'تقدمك محفوظ على الجهاز ده.' : 'لسه مفيش تقدم محفوظ.';
+  }
+  $('btn-menu').addEventListener('click',ev=>{ ev.stopPropagation(); syncSettingsUI(); settings.classList.add('show'); });
+  $('set-close').addEventListener('click',()=>settings.classList.remove('show'));
+  $('set-sound').addEventListener('click',ev=>{ const v=ev.target.dataset.v; if(!v) return; CFG.sound=(v==='on'); saveCfg(); if(CFG.sound){ startHum(); setHumLevel(); } else setHumLevel(); syncSettingsUI(); });
+  $('set-hints').addEventListener('click',ev=>{ const v=ev.target.dataset.v; if(!v) return; CFG.hints=(v==='on'); saveCfg(); syncSettingsUI(); });
+  $('set-text').addEventListener('click',ev=>{ const v=ev.target.dataset.v; if(!v) return; CFG.text=parseFloat(v); saveCfg(); syncSettingsUI(); });
+  $('set-vol').addEventListener('input',ev=>{ CFG.vol=parseInt(ev.target.value,10); setHumLevel(); saveCfg(); });
+  $('set-credits').addEventListener('click',()=>{ $('credits').classList.add('show'); });
+  $('credits-close').addEventListener('click',()=>$('credits').classList.remove('show'));
+  $('set-restart').addEventListener('click',()=>askConfirm('من الأول؟','كل تقدمك في الفصل ده هيتشال.',()=>{ settings.classList.remove('show'); resetChapter(); }));
+  $('set-delete').addEventListener('click',()=>askConfirm('امسح التقدم؟','التقدم المحفوظ على الجهاز هيتشال خالص.',()=>{ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} settings.classList.remove('show'); resetChapter(true); toast('التقدم اتشال.'); }));
+
+  const confirmPanel=$('confirm');
+  let confirmCb=null;
+  function askConfirm(title,text,cb){ $('confirm-title').textContent=title; $('confirm-text').textContent=text; confirmCb=cb; confirmPanel.classList.add('show'); }
+  $('confirm-no').addEventListener('click',()=>{ confirmPanel.classList.remove('show'); confirmCb=null; });
+  $('confirm-yes').addEventListener('click',()=>{ confirmPanel.classList.remove('show'); const cb=confirmCb; confirmCb=null; if(cb) cb(); });
+
+  /* ---------------- keypad ---------------- */
+  const pad=$('pad'), keypad=$('keypad'), slots=$('codeSlots');
+  ['١','٢','٣','٤','٥','٦','٧','٨','٩','مسح','٠','رجوع'].forEach(ch=>{
+    const b=document.createElement('button'); b.textContent=ch; b.dataset.k=ch;
+    b.addEventListener('click',()=>padPress(ch));
+    pad.appendChild(b);
+  });
+  function renderPad(){
+    Array.prototype.forEach.call(slots.children,(el,i)=>{ el.textContent=padEntry[i]||''; });
+  }
+  function openKeypad(){ padEntry=[]; renderPad(); $('pad-note').textContent='تلات أرقام.'; keypad.classList.add('show'); }
+  function padPress(ch){
+    blip(560,0.06,'sine',0.03);
+    if(ch==='مسح'){ padEntry=[]; renderPad(); return; }
+    if(ch==='رجوع'){ padEntry.pop(); renderPad(); return; }
+    if(padEntry.length>=3) return;
+    padEntry.push(ch); renderPad();
+    if(padEntry.length===3){
+      if(padEntry.join('')===CODE.join('')){
+        setTimeout(()=>{
+          keypad.classList.remove('show');
+          S.flags.safeOpen=true; syncLayers(); save();
+          S.flags.silver=true; addItem('silver');
+          objText.textContent=OBJECTIVES[4];
+          showLine('الخزنة اتفتحت. جواها <span class="who">مفتاح فضي</span> وحزمة جوابات قديمة مربوطين بخيط.',6000);
+          blip(420,0.3,'sine',0.06);
+        },350);
+      } else {
+        slots.classList.add('shake');
+        $('pad-note').textContent='الرقم غلط.';
+        blip(180,0.2,'square',0.05);
+        setTimeout(()=>{ slots.classList.remove('shake'); padEntry=[]; renderPad(); },500);
+      }
+    }
+  }
+  $('pad-close').addEventListener('click',()=>keypad.classList.remove('show'));
+
+  /* ---------------- ending / reset ---------------- */
+  $('ending-close').addEventListener('click',()=>$('ending').classList.remove('show'));
+  $('ending-restart').addEventListener('click',()=>{ $('ending').classList.remove('show'); resetChapter(); });
+  function resetChapter(silent){
+    S={node:'study.front',inv:[],flags:{},sel:null,hintI:0,ended:false};
+    save(); render();
+    if(!silent) showLine('من الأول. الساعة ٢:٤٠، والعقد لازم يبان قبل الفجر.',4200);
+    showAreaName();
+  }
+
+  /* ---------------- back button ---------------- */
+  $('btn-back').addEventListener('click',ev=>{
+    ev.stopPropagation();
+    const n=NODES[S.node];
+    if(n.edges&&n.edges.left) goTo(n.edges.left);
+    else toast('مفيش حاجة ورا.');
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){ settings.classList.remove('show'); keypad.classList.remove('show'); $('credits').classList.remove('show'); $('ending').classList.remove('show'); confirmPanel.classList.remove('show'); }
+  });
+
+  /* ---------------- boot ---------------- */
+  loadCfg();
+  const resumed=load();
+  render();
+  syncSettingsUI();
+  if(location.search.indexOf('debug=1')!==-1) document.body.classList.add('debug');
+  showAreaName();
+  setTimeout(()=>{
+    if(resumed){ showLine('رجعنا. لسه واقفين في '+AREAS[NODES[S.node].area]+'.',3600); }
+    else { showLine('الساعة ٢:٤٠. شقة جدك هتتبيع بكرة الصبح، وعقد الشقة مش موجود. دوس على حاجة.',6200); }
+  },700);
+
+  window.__game={
+    state:()=>({node:S.node,inv:S.inv.slice(),flags:Object.assign({},S.flags),stage:stageIndex()}),
+    go:goTo, tap:(obj)=>{ const n=NODES[S.node]; const h=n.hs.find(x=>x.id===obj); if(h) tap(h); return !!h; },
+    setFlag:(k,v)=>{ S.flags[k]=v; syncLayers(); render(); },
+    reset:resetChapter, cfg:()=>CFG, save:save
+  };
 })();
 </script>
 </body>
