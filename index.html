@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#07080a">
+<title>الأوضة الأخيرة</title>
+<style>
+  :root{
+    --s: 8px;
+    --bone: #e6dcc6;
+    --bone-dim: #b9ae97;
+    --amber: #f0b357;
+  }
+  *{ box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html,body{
+    margin:0; padding:0; height:100%; width:100%;
+    background:#000; overflow:hidden;
+    font-family: "Noto Sans Arabic", "Noto Sans Arabic UI", "Segoe UI", Tahoma, sans-serif;
+    color: var(--bone);
+    -webkit-font-smoothing: antialiased;
+    user-select:none; -webkit-user-select:none;
+    touch-action: manipulation;
+  }
+  #viewport{ position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:#000; }
+  #stage{
+    position:relative;
+    aspect-ratio: 1672 / 941;
+    width:100vw; height:auto; max-height:100vh;
+    overflow:hidden;
+    background:#0a0c0e url("room.png") center/100% 100% no-repeat;
+    box-shadow: 0 0 60px rgba(0,0,0,.9);
+    isolation:isolate;
+  }
+  .layer{ position:absolute; inset:0; pointer-events:none; }
+  #vignette{
+    background: radial-gradient(120% 95% at 50% 46%, rgba(0,0,0,0) 38%, rgba(0,0,0,.42) 72%, rgba(0,0,0,.78) 100%);
+    z-index:6;
+  }
+  #lampglow{
+    background: radial-gradient(26% 34% at 9.5% 33%, rgba(255,186,96,.20), rgba(255,150,60,.06) 55%, rgba(0,0,0,0) 78%);
+    mix-blend-mode: screen; z-index:5;
+    animation: flicker 6.5s ease-in-out infinite;
+  }
+  @keyframes flicker{ 0%,100%{opacity:.85} 42%{opacity:.95} 46%{opacity:.72} 49%{opacity:.92} 74%{opacity:.88} }
+  #grain{
+    z-index:7; opacity:.16;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='120' height='120' filter='url(%23n)' opacity='0.55'/></svg>");
+    background-size: calc(var(--s)*18) calc(var(--s)*18);
+    animation: grainmove 1.1s steps(3) infinite;
+  }
+  @keyframes grainmove{ 0%{transform:translate3d(0,0,0)} 33%{transform:translate3d(-1.5%,1%,0)} 66%{transform:translate3d(1%,-1.5%,0)} 100%{transform:translate3d(0,0,0)} }
+  .mote{
+    position:absolute; width:calc(var(--s)*.30); height:calc(var(--s)*.30);
+    border-radius:50%; background:rgba(255,220,170,.55);
+    filter: blur(calc(var(--s)*.12)); opacity:0;
+    animation: drift linear infinite;
+  }
+  @keyframes drift{
+    0%{ opacity:0; transform: translate3d(0,0,0) }
+    12%{ opacity:.75 } 70%{ opacity:.5 }
+    100%{ opacity:0; transform: translate3d(calc(var(--s)*4), calc(var(--s)*-9), 0) }
+  }
+
+  #hotspots{ position:absolute; inset:0; z-index:8; }
+  .hs{
+    position:absolute; cursor:pointer;
+    border-radius: calc(var(--s)*.6);
+    transition: background .18s ease, box-shadow .18s ease, outline-color .18s ease;
+    outline: 1px solid transparent; outline-offset: calc(var(--s)*.15);
+  }
+  .hs:hover, .hs:focus-visible{
+    background: rgba(255,225,170,.07);
+    box-shadow: 0 0 calc(var(--s)*2.2) rgba(255,200,120,.35) inset;
+    outline-color: rgba(240,179,87,.45);
+  }
+  .hs.hinted{ animation: hintpulse 1.6s ease-in-out 3; }
+  @keyframes hintpulse{
+    0%,100%{ box-shadow: 0 0 0 rgba(240,179,87,0); }
+    50%{ box-shadow: 0 0 calc(var(--s)*4.0) rgba(240,179,87,.85), 0 0 calc(var(--s)*1.6) rgba(240,179,87,.85) inset; background: rgba(240,179,87,.16); }
+  }
+  #stage.holding .hs{ cursor: cell; }
+  #stage.holding .hs.use-ok:hover{ outline-color: rgba(120,240,170,.75); box-shadow: 0 0 calc(var(--s)*2.4) rgba(120,240,170,.35) inset; }
+
+  #hud{ position:absolute; inset:0; z-index:20; pointer-events:none; }
+  #hud > *{ pointer-events:auto; }
+
+  #objective{
+    position:absolute; top: calc(var(--s)*2.2); left:50%; transform:translateX(-50%);
+    display:flex; align-items:center; gap: calc(var(--s)*.9);
+    padding: calc(var(--s)*.75) calc(var(--s)*2.0);
+    background: linear-gradient(180deg, rgba(12,15,18,.86), rgba(12,15,18,.66));
+    border:1px solid rgba(230,220,198,.16);
+    border-radius: 999px;
+    font-size: calc(var(--s)*1.55); line-height:1.2;
+    color: var(--bone);
+    box-shadow: 0 0 calc(var(--s)*2) rgba(0,0,0,.55);
+    white-space:nowrap; max-width: 74%;
+  }
+  #objective .dot{
+    width: calc(var(--s)*.7); height: calc(var(--s)*.7); border-radius:50%;
+    background: var(--amber); box-shadow: 0 0 calc(var(--s)*1.1) rgba(240,179,87,.9);
+    flex:0 0 auto;
+  }
+  #objective .lbl{ color: var(--bone-dim); }
+
+  .btn{
+    position:absolute;
+    display:flex; align-items:center; justify-content:center;
+    background: linear-gradient(180deg, rgba(18,22,26,.82), rgba(10,13,16,.86));
+    border:1px solid rgba(230,220,198,.18);
+    border-radius: calc(var(--s)*1.5);
+    box-shadow: 0 0 calc(var(--s)*1.6) rgba(0,0,0,.5);
+    cursor:pointer; transition: transform .12s ease, border-color .18s ease;
+  }
+  .btn:active{ transform: scale(.94); }
+  .btn:hover{ border-color: rgba(240,179,87,.45); }
+  .btn svg{ width:60%; height:60%; display:block; }
+  .btn svg *{ stroke: var(--bone); stroke-width:2; fill:none; stroke-linecap:round; stroke-linejoin:round; }
+  #btn-back{ top: calc(var(--s)*2.0); left: calc(var(--s)*2.0); width: calc(var(--s)*4.6); height: calc(var(--s)*4.6); }
+  #btn-menu{ top: calc(var(--s)*2.0); right: calc(var(--s)*2.0); width: calc(var(--s)*4.6); height: calc(var(--s)*4.6); }
+  #btn-hint{ bottom: calc(var(--s)*3.0); right: calc(var(--s)*2.2); width: calc(var(--s)*5.2); height: calc(var(--s)*5.2); border-radius:50%; }
+  #btn-hint.ready{ box-shadow: 0 0 calc(var(--s)*2.4) rgba(240,179,87,.35), 0 0 calc(var(--s)*1.6) rgba(0,0,0,.5); border-color: rgba(240,179,87,.5); }
+  #btn-hint svg *{ stroke: var(--amber); }
+
+  #inventory{
+    position:absolute; left:50%; transform:translateX(-50%);
+    bottom: calc(var(--s)*2.4);
+    display:flex; gap: calc(var(--s)*1.0);
+    padding: calc(var(--s)*.85) calc(var(--s)*1.0);
+    background: linear-gradient(180deg, rgba(10,13,16,.62), rgba(6,8,10,.82));
+    border:1px solid rgba(230,220,198,.14);
+    border-radius: calc(var(--s)*1.6);
+    box-shadow: 0 0 calc(var(--s)*2.6) rgba(0,0,0,.6);
+  }
+  .slot{
+    position:relative;
+    width: calc(var(--s)*6.6); height: calc(var(--s)*6.6);
+    border-radius: calc(var(--s)*1.0);
+    border:1px solid rgba(230,220,198,.16);
+    background: radial-gradient(90% 90% at 50% 20%, rgba(255,255,255,.045), rgba(0,0,0,0) 70%), rgba(0,0,0,.28);
+    box-shadow: inset 0 0 calc(var(--s)*1.1) rgba(0,0,0,.65);
+    display:flex; align-items:center; justify-content:center;
+    transition: border-color .18s ease, box-shadow .18s ease, transform .12s ease;
+  }
+  .slot.filled{ cursor:pointer; }
+  .slot.filled:hover{ border-color: rgba(240,179,87,.5); }
+  .slot.selected{
+    border-color: rgba(240,179,87,.95);
+    box-shadow: 0 0 calc(var(--s)*1.8) rgba(240,179,87,.55), inset 0 0 calc(var(--s)*1.4) rgba(240,179,87,.25);
+    transform: translateY(calc(var(--s)*-.35));
+  }
+  .slot svg{ width:72%; height:72%; }
+  .slot svg *{ stroke: #e9c489; stroke-width:1.7; fill:none; stroke-linecap:round; stroke-linejoin:round; }
+
+  #narration{
+    position:absolute; left:50%; transform:translateX(-50%) translateY(calc(var(--s)*1.2));
+    bottom: calc(var(--s)*12.6);
+    width: min(66%, calc(var(--s)*66));
+    padding: calc(var(--s)*1.15) calc(var(--s)*2.0);
+    background: linear-gradient(180deg, rgba(8,10,12,.90), rgba(8,10,12,.78));
+    border:1px solid rgba(230,220,198,.14);
+    border-right: calc(var(--s)*.32) solid rgba(240,179,87,.55);
+    border-radius: calc(var(--s)*1.0);
+    font-size: calc(var(--s)*1.62); line-height:1.55;
+    color: var(--bone); text-align:right;
+    box-shadow: 0 0 calc(var(--s)*2.4) rgba(0,0,0,.65);
+    opacity:0; pointer-events:none;
+    transition: opacity .28s ease, transform .28s ease;
+    z-index:22;
+  }
+  #narration.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+  #narration .who{ color: var(--amber); }
+
+  #menu{
+    position:absolute; top: calc(var(--s)*7.6); right: calc(var(--s)*2.0);
+    min-width: calc(var(--s)*27);
+    background: rgba(8,10,12,.95);
+    border:1px solid rgba(230,220,198,.16);
+    border-radius: calc(var(--s)*1.2);
+    padding: calc(var(--s)*1.0);
+    box-shadow: 0 0 calc(var(--s)*3) rgba(0,0,0,.8);
+    display:none; z-index:40;
+  }
+  #menu.open{ display:block; }
+  #menu button{
+    display:flex; align-items:center; justify-content:space-between; gap: calc(var(--s)*1.4);
+    width:100%; padding: calc(var(--s)*1.0) calc(var(--s)*1.2);
+    background:transparent; border:0; border-radius: calc(var(--s)*.8);
+    color: var(--bone); font-family:inherit; font-size: calc(var(--s)*1.55);
+    cursor:pointer; text-align:right;
+  }
+  #menu button:hover{ background: rgba(240,179,87,.10); }
+  #menu button + button{ margin-top: calc(var(--s)*.3); }
+  #menu .val{ color: var(--amber); font-size: calc(var(--s)*1.35); }
+  #menu .sep{ height:1px; background: rgba(230,220,198,.12); margin: calc(var(--s)*.7) calc(var(--s)*.4); }
+
+  #ending{
+    position:absolute; inset:0; z-index:60;
+    display:none; align-items:center; justify-content:center;
+    background: radial-gradient(80% 70% at 50% 45%, rgba(4,5,7,.86), rgba(0,0,0,.97));
+  }
+  #ending.show{ display:flex; animation: fadein .8s ease both; }
+  @keyframes fadein{ from{opacity:0} to{opacity:1} }
+  #ending .card{
+    width: min(66%, calc(var(--s)*66));
+    text-align:center;
+    padding: calc(var(--s)*3.0) calc(var(--s)*3.4);
+    border:1px solid rgba(230,220,198,.14);
+    border-radius: calc(var(--s)*1.6);
+    background: linear-gradient(180deg, rgba(12,15,18,.92), rgba(6,8,10,.94));
+    box-shadow: 0 0 calc(var(--s)*5) rgba(0,0,0,.8);
+  }
+  #ending .kicker{ font-size: calc(var(--s)*1.35); color: var(--bone-dim); }
+  #ending .code{
+    font-size: calc(var(--s)*8.6); line-height:1.05; font-weight:700;
+    color: var(--amber); margin: calc(var(--s)*1.0) 0 calc(var(--s)*1.2);
+    text-shadow: 0 0 calc(var(--s)*3) rgba(240,179,87,.45);
+    letter-spacing: calc(var(--s)*1.4);
+  }
+  #ending p{ font-size: calc(var(--s)*1.72); line-height:1.7; color: var(--bone); margin:0 0 calc(var(--s)*1.0); }
+  #ending .quote{ color: var(--bone-dim); font-size: calc(var(--s)*1.5); }
+  #ending .restart{
+    margin-top: calc(var(--s)*1.8);
+    padding: calc(var(--s)*1.1) calc(var(--s)*3.2);
+    background: rgba(240,179,87,.12);
+    border:1px solid rgba(240,179,87,.5); border-radius: 999px;
+    color: var(--bone); font-family:inherit; font-size: calc(var(--s)*1.6); cursor:pointer;
+  }
+  #ending .restart:hover{ background: rgba(240,179,87,.2); }
+
+  #toast{
+    position:absolute; top: calc(var(--s)*9.0); left:50%; transform:translateX(-50%);
+    padding: calc(var(--s)*.7) calc(var(--s)*1.8);
+    background: rgba(8,10,12,.92); border:1px solid rgba(230,220,198,.14);
+    border-radius:999px; font-size: calc(var(--s)*1.4); color: var(--bone-dim);
+    opacity:0; transition: opacity .25s ease; pointer-events:none; z-index:45; white-space:nowrap;
+  }
+  #toast.show{ opacity:1; }
+</style>
+</head>
+<body>
+<div id="viewport">
+  <div id="stage">
+
+    <div class="layer" id="lampglow"></div>
+    <div class="layer" id="motes"></div>
+    <div class="layer" id="vignette"></div>
+    <div class="layer" id="grain"></div>
+
+    <div id="hotspots">
+      <div class="hs" id="hs-fan"        data-obj="fan"        style="left:41%;top:0%;width:17%;height:9%"></div>
+      <div class="hs" id="hs-clock"      data-obj="clock"      style="left:74.5%;top:3.5%;width:4.6%;height:7.5%"></div>
+      <div class="hs" id="hs-door"       data-obj="door"       style="left:80%;top:5%;width:7.4%;height:55%"></div>
+      <div class="hs" id="hs-glass"      data-obj="glass"      style="left:87.2%;top:0%;width:12.6%;height:46%"></div>
+      <div class="hs" id="hs-board"      data-obj="board"      style="left:60%;top:12%;width:17%;height:26%"></div>
+      <div class="hs" id="hs-ext"        data-obj="ext"        style="left:74.6%;top:21%;width:4.4%;height:13%"></div>
+      <div class="hs" id="hs-drawer"     data-obj="drawer"     style="left:65.6%;top:44%;width:12.2%;height:11%"></div>
+      <div class="hs" id="hs-cabinet"    data-obj="cabinet"    style="left:65%;top:66%;width:15%;height:15%"></div>
+      <div class="hs" id="hs-deck"       data-obj="deck"       style="left:19.4%;top:26.5%;width:11.2%;height:21%"></div>
+      <div class="hs" id="hs-console"    data-obj="console"    style="left:5.5%;top:43%;width:25%;height:15%"></div>
+      <div class="hs" id="hs-phone"      data-obj="phone"      style="left:0.2%;top:44%;width:11%;height:16%"></div>
+      <div class="hs" id="hs-lamp"       data-obj="lamp"       style="left:2%;top:21%;width:12%;height:17%"></div>
+      <div class="hs" id="hs-ashtray"    data-obj="ashtray"    style="left:11.2%;top:60.5%;width:6.4%;height:8.5%"></div>
+      <div class="hs" id="hs-mug"        data-obj="mug"        style="left:17%;top:57%;width:4.8%;height:8.5%"></div>
+      <div class="hs" id="hs-vinyl"      data-obj="vinyl"      style="left:0%;top:66%;width:13%;height:15%"></div>
+      <div class="hs" id="hs-window"     data-obj="window"     style="left:35.5%;top:11%;width:21%;height:31%"></div>
+      <div class="hs" id="hs-plant2"     data-obj="plant2"     style="left:50.5%;top:37%;width:6.4%;height:12%"></div>
+      <div class="hs" id="hs-plant1"     data-obj="plant1"     style="left:85.8%;top:63%;width:13.6%;height:36%"></div>
+      <div class="hs" id="hs-chair"      data-obj="chair"      style="left:24%;top:41%;width:14%;height:39%"></div>
+      <div class="hs" id="hs-pics"       data-obj="pics"       style="left:9.5%;top:0%;width:11%;height:33%"></div>
+      <div class="hs" id="hs-shelf"      data-obj="shelf"      style="left:0%;top:0%;width:7%;height:34%"></div>
+      <div class="hs" id="hs-bin"        data-obj="bin"        style="left:18.5%;top:81%;width:5%;height:19%"></div>
+      <div class="hs" id="hs-radio"      data-obj="radio"      style="left:30.5%;top:34%;width:5.4%;height:11%"></div>
+    </div>
+
+    <div id="hud">
+      <div id="objective"><span class="dot"></span><span class="lbl">الهدف:</span><span id="objective-text">لاقي عقد الشقة قبل الفجر</span></div>
+
+      <div class="btn" id="btn-back" role="button" tabindex="0" aria-label="رجوع">
+        <svg viewBox="0 0 24 24"><path d="M15 5 L8 12 L15 19"/></svg>
+      </div>
+      <div class="btn" id="btn-menu" role="button" tabindex="0" aria-label="القائمة">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="1.1" fill="#e6dcc6" stroke="none"/><circle cx="12" cy="12" r="1.1" fill="#e6dcc6" stroke="none"/><circle cx="12" cy="18.5" r="1.1" fill="#e6dcc6" stroke="none"/></svg>
+      </div>
+      <div class="btn" id="btn-hint" role="button" tabindex="0" aria-label="تلميح">
+        <svg viewBox="0 0 24 24"><path d="M9 17.5 h6"/><path d="M10 20.5 h4"/><path d="M12 3 a6 6 0 0 0 -3.6 10.8 c.6 .5 .9 1.2 .9 2 v.7 h5.4 v-.7 c0 -.8 .3 -1.5 .9 -2 A6 6 0 0 0 12 3 z"/></svg>
+      </div>
+
+      <div id="menu">
+        <button id="menu-sound"><span>الصوت</span><span class="val" id="sound-val">مفتوح</span></button>
+        <div class="sep"></div>
+        <button id="menu-restart"><span>من الأول</span><span class="val">↺</span></button>
+      </div>
+
+      <div id="inventory"></div>
+      <div id="narration"></div>
+      <div id="toast"></div>
+    </div>
+
+    <div id="ending">
+      <div class="card">
+        <div class="kicker">صوت جدك على الشريط</div>
+        <div class="code" id="ending-code">٤٧٢</div>
+        <p id="ending-line">الخزنة اللي ورا لوحة الشرف. العقد جواها.</p>
+        <p class="quote">«مش المفتاح اللي بيدور... اللي بيفضل ساكت.»</p>
+        <button class="restart" id="btn-restart">من الأول</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+<script>
+(function(){
+  "use strict";
+
+  var stage      = document.getElementById('stage');
+  var narration  = document.getElementById('narration');
+  var inventory  = document.getElementById('inventory');
+  var ending     = document.getElementById('ending');
+  var menu       = document.getElementById('menu');
+  var toastEl    = document.getElementById('toast');
+  var objText    = document.getElementById('objective-text');
+  var SLOTS = 6;
+
+  /* ---------- scale: --s is 1% of the stage width, everything sizes from it ---------- */
+  function fit(){
+    var ratio = 1672 / 941;
+    var w = Math.min(window.innerWidth, window.innerHeight * ratio);
+    var h = w / ratio;
+    stage.style.width  = Math.round(w) + 'px';
+    stage.style.height = Math.round(h) + 'px';
+    document.documentElement.style.setProperty('--s', (w / 100) + 'px');
+  }
+  window.addEventListener('resize', fit);
+  window.addEventListener('orientationchange', function(){ setTimeout(fit, 120); });
+  fit();
+
+  /* ---------- dust motes in the lamp beam ---------- */
+  (function motes(){
+    var host = document.getElementById('motes');
+    for (var i = 0; i < 16; i++){
+      var m = document.createElement('div');
+      m.className = 'mote';
+      m.style.left = (3 + Math.random() * 34) + '%';
+      m.style.top  = (28 + Math.random() * 40) + '%';
+      m.style.animationDuration = (9 + Math.random() * 9).toFixed(1) + 's';
+      m.style.animationDelay = (-Math.random() * 12).toFixed(1) + 's';
+      m.style.opacity = '0';
+      host.appendChild(m);
+    }
+  })();
+
+  /* ---------- sound (WebAudio only, no files) ---------- */
+  var audio = { ctx:null, hum:null, on:true };
+  function ensureAudio(){
+    if (audio.ctx) return audio.ctx;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    audio.ctx = new AC();
+    return audio.ctx;
+  }
+  function startHum(){
+    var ctx = ensureAudio(); if (!ctx || audio.hum || !audio.on) return;
+    var g = ctx.createGain(); g.gain.value = 0.0; g.connect(ctx.destination);
+    var o1 = ctx.createOscillator(); o1.type = 'sine'; o1.frequency.value = 55;
+    var o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = 82.7;
+    var o3 = ctx.createOscillator(); o3.type = 'triangle'; o3.frequency.value = 110; 
+    var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420;
+    var g3 = ctx.createGain(); g3.gain.value = 0.18;
+    o1.connect(lp); o2.connect(lp); o3.connect(g3); g3.connect(lp); lp.connect(g);
+    o1.start(); o2.start(); o3.start();
+    g.gain.linearRampToValueAtTime(0.030, ctx.currentTime + 2.5);
+    audio.hum = { g:g, nodes:[o1,o2,o3] };
+  }
+  function stopHum(){
+    if (!audio.hum || !audio.ctx) return;
+    var ctx = audio.ctx, h = audio.hum;
+    try { h.g.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.6); } catch(e){}
+    setTimeout(function(){ h.nodes.forEach(function(n){ try{ n.stop(); }catch(e){} }); }, 700);
+    audio.hum = null;
+  }
+  function blip(freq, dur, type, vol){
+    var ctx = ensureAudio(); if (!ctx || !audio.on) return;
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, ctx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(Math.max(60, freq * 0.62), ctx.currentTime + dur);
+    g.gain.setValueAtTime(0.0001, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(vol || 0.06, ctx.currentTime + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(); o.stop(ctx.currentTime + dur + 0.02);
+  }
+  function pickupSound(){ blip(880, 0.16, 'sine', 0.07); setTimeout(function(){ blip(1320, 0.22, 'sine', 0.05); }, 110); }
+  function tapeSound(){
+    var ctx = ensureAudio(); if (!ctx || !audio.on) return;
+    var len = 3.2, buf = ctx.createBuffer(1, ctx.sampleRate * len, ctx.sampleRate);
+    var d = buf.getChannelData(0);
+    for (var i = 0; i < d.length; i++){
+      var env = Math.min(1, i / (ctx.sampleRate * 0.4)) * Math.min(1, (d.length - i) / (ctx.sampleRate * 0.6));
+      d[i] = (Math.random() * 2 - 1) * 0.35 * env;
+    }
+    var src = ctx.createBufferSource(); src.buffer = buf;
+    var bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1700; bp.Q.value = 0.6;
+    var g = ctx.createGain(); g.gain.value = 0.06;
+    src.connect(bp); bp.connect(g); g.connect(ctx.destination);
+    src.start();
+  }
+
+  /* ---------- items ---------- */
+  var ICONS = {
+    key:  '<svg viewBox="0 0 32 32"><circle cx="10" cy="10" r="4.6"/><path d="M13.4 13.2 L24.5 24.3"/><path d="M21 21 L24 18"/><path d="M23.4 23.4 L26.2 20.6"/></svg>',
+    tape: '<svg viewBox="0 0 32 32"><rect x="4.5" y="7" width="23" height="18" rx="2.4"/><circle cx="12" cy="15" r="3.4"/><circle cx="20.5" cy="15" r="3.4"/><path d="M11 21.6 h10"/></svg>'
+  };
+  var NAMES = { key:'مفتاح نحاسي', tape:'بكرة شريط' };
+
+  var state = { key:false, drawer:false, tape:false, done:false, selected:null, started:false };
+  var inv = [];
+
+  function renderInventory(){
+    inventory.innerHTML = '';
+    for (var i = 0; i < SLOTS; i++){
+      var slot = document.createElement('div');
+      slot.className = 'slot';
+      var id = inv[i];
+      if (id){
+        slot.classList.add('filled');
+        slot.setAttribute('data-item', id);
+        slot.setAttribute('aria-label', NAMES[id]);
+        if (state.selected === id) slot.classList.add('selected');
+        slot.innerHTML = ICONS[id];
+        slot.addEventListener('click', function(ev){
+          ev.stopPropagation();
+          var it = this.getAttribute('data-item');
+          state.selected = (state.selected === it) ? null : it;
+          blip(520, 0.08, 'sine', 0.04);
+          renderInventory();
+          if (state.selected) showLine('ماسك ال' + NAMES[it] + '. دوس على حاجة تستخدمه فيها.', 3000);
+        });
+      }
+      inventory.appendChild(slot);
+    }
+    stage.classList.toggle('holding', !!state.selected);
+  }
+
+  function addItem(id){
+    if (inv.indexOf(id) !== -1) return;
+    inv.push(id);
+    renderInventory();
+    pickupSound();
+  }
+
+  /* ---------- narration ---------- */
+  var narrTimer = null;
+  function showLine(html, ms){
+    narration.innerHTML = html;
+    narration.classList.add('show');
+    if (narrTimer) clearTimeout(narrTimer);
+    narrTimer = setTimeout(function(){ narration.classList.remove('show'); }, ms || 4200);
+  }
+  var toastTimer = null;
+  function toast(t){
+    toastEl.textContent = t;
+    toastEl.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove('show'); }, 2200);
+  }
+
+  /* ---------- what every object says ---------- */
+  var LINES = {
+    fan:     'المروحة واقفة. لو لفّت كنت هحس إن الأوضة فيها حد.',
+    clock:   'الساعة ٢:٤٠. الفجر قرّب وأنا لسه واقف هنا.',
+    door:    'باب الأوضة. مقفول من برّه، والمقبض بارد.',
+    glass:   'الزجاج المصنفر. النور اللي وراه مش نور سقاية... واقف مش بيتحرك.',
+    board:   'كورك بورد مليان أوراق. تقويم ١٩٨١ — يوم ١١ متعلّم بقلم أحمر.',
+    ext:     'طفاية حريق متربة. شكلها مش مفتوحة من سنين.',
+    cabinet: 'دولاب حديد تقيل. الدرج اللي فوق هو اللي عليه القفل.',
+    console: 'الميكسر. مؤشرات النور بتترعش لوحدها كأن في حد بيتكلم في الميكسر.',
+    phone:   'التليفون الأرضي. الخط لسه حي — نغمة واحدة وبعدها سكوت.',
+    lamp:    'لمبة المكتب. النور دافي، بس مش واصل لآخر الأوضة.',
+    mug:     'فنجان قهوة ناشف. البُنّ لسه عالق في قاعه.',
+    vinyl:   'أسطوانات قديمة. على أول واحدة مكتوب بخط إيده: «الليلة اللي سكت فيها».',
+    window:  'الشباك. الشارع فاضي، وبرج الكنيسة باين في النور.',
+    plant2:  'نبتة على الرف. حد بيسقيها لسه؟',
+    plant1:  'نبتة كبيرة في الأصيص. ترابها مبلول — حد كان هنا قريب.',
+    chair:   'الكرسي متساب مشدود للورا. زي ما حد قام في نص الليل.',
+    pics:    'صور على الحيطة. واحدة منهم ليه واقف في المحطة، لسه شاب.',
+    shelf:   'أرفف فيها شرايط كاسيت مرصوصة، ومكتوب على كل واحدة تاريخ.',
+    bin:     'سلة مهملات. فيها ورق مقطّع، مش محروق.',
+    radio:   'راديو صغير. مؤشره واقف على موجة مفيش عليها حاجة.'
+  };
+
+  /* ---------- puzzle ---------- */
+  function openDrawer(){
+    if (state.drawer) { showLine('الدرج مفتوح، ومفيش فيه حاجة تانية.'); return; }
+    state.drawer = true;
+    state.key = true;
+    state.selected = null;
+    renderInventory();
+    showLine('<span class="who">المفتاح دار في القفل.</span> الدرج اتفتح لآخره — ورا الخرايط فيه بكرة شريط.', 5200);
+    setTimeout(function(){
+      addItem('tape');
+      state.tape = true;
+      showLine('خدت البكرة. مكتوب على الاستيكر بخط إيده: «متسمعش ده لوحدك.»', 5000);
+      blip(300, 0.18, 'triangle', 0.05);
+    }, 900);
+  }
+
+  function playTape(){
+    if (state.done) return;
+    state.done = true;
+    state.selected = null;
+    renderInventory();
+    objText.textContent = 'الرقم اللي على الشريط';
+    tapeSound();
+    showLine('ركّبت البكرة. الشريط بدأ يلفّ، والرأس بيصفر.', 3000);
+    setTimeout(function(){
+      showLine('صوت جدك، باهت: «لو الدرج اتفتح... يبقى الرقم أربعة، سبعة، اتنين.»', 5200);
+    }, 2400);
+    setTimeout(function(){
+      ending.classList.add('show');
+      narration.classList.remove('show');
+      blip(196, 0.5, 'sine', 0.06);
+    }, 7200);
+  }
+
+  function tryUse(item, obj){
+    if (item === 'key' && obj === 'drawer'){ useKey(); return; }
+    if (item === 'tape' && obj === 'deck'){ playTape(); return; }
+    blip(200, 0.14, 'square', 0.035);
+    showLine('مش هينفع هنا.');
+  }
+  function useKey(){
+    state.selected = null;
+    renderInventory();
+    if (state.drawer){ showLine('الدرج مفتوح خلاص.'); return; }
+    openDrawer();
+  }
+
+  function look(obj){
+    if (obj === 'drawer'){
+      if (state.drawer){ showLine('الدرج فاضي دلوقتي. الخرايط بس.'); return; }
+      if (state.key){ showLine('المفتاح في جيبك. <span class="who">دخل القفل وداس.</span>', 3200); openDrawer(); return; }
+      showLine('درج الخرايط مسنود على قفل نحاسي صغير. محتاج مفتاح.');
+      blip(240, 0.1, 'triangle', 0.03);
+      return;
+    }
+    if (obj === 'deck'){
+      if (state.done) return;
+      if (state.tape){ playTape(); return; }
+      showLine('ديك الشريط. البكرتين فاضيين والرأس نضيف. محتاج بكرة.');
+      blip(240, 0.1, 'triangle', 0.03);
+      return;
+    }
+    if (obj === 'ashtray'){
+      if (!state.key && !state.drawer){
+        state.key = true;
+        showLine('شِلت الطفاية... <span class="who">مفتاح نحاسي صغير</span> كان مدفون في الرماد.', 4800);
+        addItem('key');
+        return;
+      }
+      showLine('مفيش حاجة تانية غير الرماد.');
+      return;
+    }
+    if (LINES[obj]){ showLine(LINES[obj]); blip(420, 0.06, 'sine', 0.025); }
+  }
+
+  /* ---------- hotspots ---------- */
+  Array.prototype.forEach.call(document.querySelectorAll('.hs'), function(el){
+    var obj = el.getAttribute('data-obj');
+    el.addEventListener('click', function(ev){
+      ev.stopPropagation();
+      startHum();
+      if (state.selected){ tryUse(state.selected, obj); }
+      else { look(obj); }
+    });
+  });
+  stage.addEventListener('click', function(){
+    if (state.selected){ state.selected = null; renderInventory(); }
+  });
+
+  /* ---------- hint ---------- */
+  function highlight(obj){
+    var el = document.querySelector('.hs[data-obj="' + obj + '"]');
+    if (!el) return;
+    el.classList.remove('hinted');
+    void el.offsetWidth;
+    el.classList.add('hinted');
+    setTimeout(function(){ el.classList.remove('hinted'); }, 5200);
+  }
+  document.getElementById('btn-hint').addEventListener('click', function(ev){
+    ev.stopPropagation();
+    startHum();
+    if (state.done){ toast('خلصت الأوضة.'); return; }
+    if (!state.key){
+      showLine('بُص على المكتب، حاجة بيتراكم فيها الرماد. الطفاية مش رماد بس.', 5200);
+      highlight('ashtray');
+    } else if (!state.drawer){
+      showLine('المفتاح النحاسي صغير. في قفل نحاسي في درج الخرايط على اليمين.', 5200);
+      highlight('drawer');
+    } else {
+      showLine('البكرة محتاجة حاجة تلفّها. ديك الشريط على الشمال، جنب الميكسر.', 5200);
+      highlight('deck');
+    }
+    blip(660, 0.12, 'sine', 0.045);
+  });
+
+  /* ---------- hud buttons ---------- */
+  document.getElementById('btn-back').addEventListener('click', function(ev){
+    ev.stopPropagation();
+    toast('دي أوضة واحدة في التجربة — مفيش رجوع.');
+  });
+  document.getElementById('btn-menu').addEventListener('click', function(ev){
+    ev.stopPropagation();
+    menu.classList.toggle('open');
+  });
+  document.getElementById('menu-sound').addEventListener('click', function(ev){
+    ev.stopPropagation();
+    audio.on = !audio.on;
+    document.getElementById('sound-val').textContent = audio.on ? 'مفتوح' : 'مقفول';
+    if (audio.on){ startHum(); } else { stopHum(); }
+  });
+  document.getElementById('menu-restart').addEventListener('click', function(ev){
+    ev.stopPropagation();
+    restart();
+  });
+  document.getElementById('btn-restart').addEventListener('click', restart);
+  document.addEventListener('click', function(){ menu.classList.remove('open'); });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') menu.classList.remove('open'); });
+
+  /* ---------- reset ---------- */
+  function restart(){
+    state = { key:false, drawer:false, tape:false, done:false, selected:null, started:false };
+    inv = [];
+    ending.classList.remove('show');
+    menu.classList.remove('open');
+    objText.textContent = 'لاقي عقد الشقة قبل الفجر';
+    renderInventory();
+    showLine('من الأول. الساعة ٢:٤٠، والعقد لازم يبان قبل الفجر.', 4200);
+  }
+
+  renderInventory();
+  setTimeout(function(){
+    showLine('الساعة ٢:٤٠. شقة جدك هتتبيع بكرة الصبح، وعقد الشقة مش موجود. دوس على حاجة.', 6200);
+  }, 700);
+
+  /* small hook so an automated test can read state */
+  window.__game = { state: function(){ return state; }, inv: function(){ return inv.slice(); } };
+})();
+</script>
+</body>
+</html>
